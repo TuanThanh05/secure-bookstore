@@ -57,9 +57,12 @@ Phải là **ghi đè**. Không dùng `$proxy_add_x_forwarded_for`, vì biến n
 | `server_tokens off` | Không lộ phiên bản Nginx |
 | `map $uri $bookstore_loggable` + `access_log … if=$bookstore_loggable` (cả cổng 80 và 443) | Không ghi access log cho link đặt lại mật khẩu (`/account/dat-lai-mat-khau/…`) và link xác nhận đăng ký (`/account/dang-ky/xac-nhan/…`) vì URL chứa mã một lần. Django vẫn ghi các lượt này vào nhật ký bảo mật, đã che mã |
 | `client_max_body_size 3m`, timeout 15 giây | Ảnh bìa tối đa 2 MB; chống gửi body chậm |
+| `limit_req` (`bs_req`): 10 request/giây mỗi IP, cho dồn 40 | Chống dội request (DoS tầng ứng dụng) trước khi tới Django. Vượt thì trả 429 |
+| `limit_req` (`bs_account`) trong `location /account/`: 30 request/phút mỗi IP, cho dồn 20 | Trang đăng nhập, đăng ký, quên mật khẩu, 2 bước chặt hơn. Đây là lớp thêm, không thay khóa đăng nhập của axes và chặn IP trong CSDL |
+| `limit_conn` (`bs_conn`): 20 kết nối cùng lúc mỗi IP | Chống một IP giữ quá nhiều kết nối (kiểu Slowloris), kết hợp với timeout 15 giây |
 | `/static/` | File sau `collectstatic`, có `nosniff` |
 | `/media/covers/` | Chỉ file `.webp`, kèm CSP `default-src 'none'`; mọi thứ khác dưới `/media/` → 404 |
-| `location /` | `proxy_pass` tới Gunicorn; ghi đè `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto` |
+| `location /`, `location /account/` | `proxy_pass` tới Gunicorn; header `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto` đặt ở mức `server` (ghi đè, dùng chung cho cả hai) |
 
 Gunicorn (`deploy/gunicorn.conf.py`):
 - Chỉ nghe `127.0.0.1:8000`, nên từ ngoài không vào thẳng được, phải qua Nginx.
@@ -233,6 +236,11 @@ Thử tay sau khi dựng Nginx (mục 4):
   curl -skI https://bookstore.local/account/login/
   ```
 - HSTS có hiệu lực (sau mục 4.9): mở `https://bookstore.local` một lần, rồi trong DevTools tab Network gõ `http://bookstore.local`. Firefox tự chuyển sang `https` ngay trong trình duyệt, không cần máy chủ trả `301`.
+- Giới hạn tần suất: gửi 60 request liền tới trang đăng nhập, khoảng 21 lần đầu được `200`, phần còn lại `429`:
+  ```zsh
+  for i in {1..60}; do curl -sk -o /dev/null -w "%{http_code}\n" https://bookstore.local/account/login/; done | sort | uniq -c
+  ```
+  Đợi khoảng 1 phút để hạn mức hồi lại trước khi đăng nhập bình thường.
 - Từ ngoài không vào thẳng Gunicorn được (lệnh dưới phải lỗi kết nối):
   ```zsh
   curl -s -m 3 http://$(ip -4 route get 1.1.1.1 | awk '{print $7}'):8000/
@@ -243,6 +251,7 @@ Thử tay sau khi dựng Nginx (mục 4):
 
 - Chứng chỉ ở mục 4.2 là CA demo tự tạo, chỉ máy đã nhập CA mới tin. Máy chủ công khai thật phải dùng chứng chỉ của CA công khai (ví dụ Let's Encrypt).
 - Access log của Nginx không ghi 2 đường dẫn chứa mã (chốt 2026-11-20). `error_log` vẫn có thể chứa dòng request khi Gunicorn lỗi hoặc không phản hồi; giữ quyền đọc log ở mức root. Thêm URL nào chứa mã bí mật thì phải thêm vào khối `map`.
+- Giới hạn của Nginx tính theo IP. Nhiều người dùng chung một IP (cùng mạng công ty, ký túc xá) thì chia chung hạn mức; con số đang đặt rộng cho người dùng bình thường. Tấn công từ rất nhiều IP (DDoS thật) thì một máy chủ không tự chống được, cần dịch vụ ở tầng mạng (ví dụ Cloudflare proxy).
 - Chỉ 1 tiến trình Gunicorn. Muốn nhiều tiến trình thì phải chuyển cache sang chỗ dùng chung (ví dụ Redis) trước.
 - Máy chủ phải đồng bộ giờ (`timedatectl set-ntp true`), nếu không mã xác thực 2 bước sẽ sai (`docs/xac-thuc-2-buoc.md` mục 5).
 - Nếu sau này có thêm một tầng proxy nữa (Cloudflare proxy, load balancer) thì phải xem lại `TRUSTED_PROXY_IPS` và cách Nginx lấy IP (module `real_ip`).
