@@ -46,7 +46,7 @@ Phải là **ghi đè**. Không dùng `$proxy_add_x_forwarded_for`, vì biến n
 - Mọi chỗ dùng IP đều đi qua hàm này: log, axes (`AXES_CLIENT_IP_CALLABLE`), giới hạn đăng ký, Turnstile, thanh toán.
 - `settings/prod.py` báo lỗi nếu thiếu `TRUSTED_PROXY_IPS`, nên máy chủ thật không thể quên cấu hình này.
 
-**Cái bẫy cần tránh:** nếu Django tin `X-Forwarded-For` từ bất kỳ ai thì kẻ tấn công đổi IP giả sau mỗi lần thử. Như vậy là **vượt luôn axes** (dò mật khẩu không giới hạn) và log ghi IP giả. Đây là lý do có `TRUSTED_PROXY_IPS`, và test `test_spoofed_header_from_outside_does_not_bypass_lockout` kiểm tra đúng trường hợp này.
+**Cái bẫy cần tránh:** nếu Django tin `X-Forwarded-For` từ bất kỳ ai thì kẻ tấn công đổi IP giả sau mỗi lần thử. Như vậy là **vượt luôn axes** (dò mật khẩu không giới hạn) và log ghi IP giả. Đây là lý do có `TRUSTED_PROXY_IPS`.
 
 ## 3. Cấu hình Nginx (`deploy/nginx/secure-bookstore.conf`)
 
@@ -221,11 +221,7 @@ Chrome/Chromium trên Linux dùng kho chứng chỉ riêng; khi demo dùng Firef
 
 ## 5. Kiểm tra
 
-Kiểm tra tự động:
-- `core/tests/test_client_ip.py`:
-  - Đọc IP: có hoặc không có proxy tin cậy; header giả từ ngoài bị bỏ qua; header sai định dạng (rỗng, chữ, nhiều IP, `999.1.1.1`) thì quay về `REMOTE_ADDR`; IPv6.
-  - Tái hiện phát hiện số 12 qua giả lập Nginx: admin không bị khóa bởi IP khác; chỉ IP kẻ tấn công bị khóa và log ghi đúng IP; đổi header giả mỗi lần cũng không vượt được axes.
-- CI chạy `check --deploy` với `TRUSTED_PROXY_IPS=127.0.0.1`.
+Kiểm tra tự động: CI chạy `check --deploy` với `TRUSTED_PROXY_IPS=127.0.0.1`.
 
 Thử tay sau khi dựng Nginx (mục 4):
 - HTTP tự chuyển sang HTTPS, kết quả phải là `301 https://bookstore.local/`:

@@ -13,7 +13,7 @@ Turnstile bắt buộc tải `api.js` từ máy chủ Cloudflare và hiển th�
 - `script-src 'self' https://challenges.cloudflare.com`
 - `frame-src https://challenges.cloudflare.com`
 
-Mọi trang khác vẫn CSP chặt như cũ (test `test_page_shows_widget_and_relaxes_csp_only_here` kiểm tra trang đăng nhập, kiểm tra hộp thư, hoàn tất đăng ký không có Cloudflare trong CSP). Dự án không tự viết dòng JS nào: dùng *implicit rendering*, chỉ một thẻ `<div class="cf-turnstile">`, script của Cloudflare tự chèn ô ẩn `cf-turnstile-response` vào form.
+Mọi trang khác vẫn CSP chặt như cũ (trang đăng nhập, kiểm tra hộp thư, hoàn tất đăng ký không có Cloudflare trong CSP). Dự án không tự viết dòng JS nào: dùng *implicit rendering*, chỉ một thẻ `<div class="cf-turnstile">`, script của Cloudflare tự chèn ô ẩn `cf-turnstile-response` vào form.
 
 Đánh đổi đã chấp nhận: đăng ký cần mạng tới Cloudflare và cần bật JavaScript (có `<noscript>` báo cho người dùng).
 
@@ -62,7 +62,7 @@ TURNSTILE_SECRET_KEY=
 
 Nếu Cloudflare đổi bộ key thử, xem trang "Testing" trong tài liệu Turnstile của Cloudflare.
 
-## 5. Hướng dẫn test thật (từng bước)
+## 5. Hướng dẫn thử thật (từng bước)
 
 Đổi `.env` xong phải **tắt `runserver` (Ctrl + C) rồi chạy lại** thì key mới có hiệu lực, và mở trang bằng **Ctrl + Shift + R**.
 
@@ -70,7 +70,7 @@ Nếu Cloudflare đổi bộ key thử, xem trang "Testing" trong tài liệu Tu
 
 1. Điền dòng "Luôn qua" ở bảng trên vào `.env`, chạy `python manage.py runserver`.
 2. Mở `http://127.0.0.1:8000/account/register/`: dưới ô email có ô Turnstile ghi đây là bản thử.
-3. Nhập email, bấm "Gửi link đăng ký" → sang trang "Kiểm tra hộp thư", thư có link (in ra terminal nếu chưa cấu hình Gmail).
+3. Nhập email, bấm "Tạo tài khoản" → sang trang "Kiểm tra hộp thư", thư có link (in ra terminal nếu chưa cấu hình Gmail).
 4. Đổi sang dòng "Luôn bị chặn", chạy lại, gửi form → báo "Chưa xác minh được bạn không phải robot", không có thư.
 5. Đổi sang dòng "Token đã dùng", chạy lại, gửi form → cũng bị chặn; vào Dashboard → Nhật ký → lọc "CAPTCHA không đạt" thấy `codes: ["timeout-or-duplicate"]`.
 
@@ -124,10 +124,8 @@ Kết quả `400`, Nhật ký có `captcha_failed` lý do `rejected`, `codes: ["
 
 Mỗi IP chỉ gửi bước 1 được 5 lần trong 10 phút: thử nhiều quá sẽ nhận `429` (đó là giới hạn tần suất đang làm việc, đợi 10 phút hoặc khởi động lại `runserver`).
 
-## 6. Kiểm thử tự động
+## 6. CI
 
-- `core/tests/test_captcha.py` (19 test): Siteverify giả (mock `urlopen`), token hợp lệ, thiếu, quá dài, giả, hết hạn/dùng lại, `success` không đúng `true`, sai hostname, hostname có cổng, sai action, timeout/mất kết nối, phản hồi rác, mã lỗi lạ bị lọc, log không chứa token/secret, key thử, Turnstile tắt, cảnh báo `core.W001`/`core.W002`.
-- `accounts/tests/test_signup_captcha.py` (11 test): trang có widget và CSP chỉ nới ở trang này, thiếu token/token sai/sai hostname-action/Cloudflare lỗi đều không gửi thư, vượt giới hạn IP thì không gọi Cloudflare, CAPTCHA đạt nhưng email vượt giới hạn giờ thì vẫn không gửi thư, email sai không gọi Cloudflare, CSRF vẫn bắt buộc, Turnstile tắt thì không có widget.
 - CI không gọi Cloudflare thật và không dùng key thật nào (bước `check --deploy` dùng chuỗi giả chỉ để settings prod chạy được).
 
 **Chưa kiểm chứng được trong môi trường của Claude:** widget thật trên trình duyệt và lời gọi Siteverify thật (môi trường không ra được Internet tới Cloudflare). Đã thử thật phần còn lại trên MySQL: trang đăng ký trả đúng CSP, có thẻ widget; gửi form không có token → 400 + log; có token nhưng không tới được Cloudflare → 503, không gửi thư. Nhóm trưởng tự kiểm chứng phần widget bằng mục 5.

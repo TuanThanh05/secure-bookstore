@@ -20,7 +20,7 @@
 
 Thời hạn 5 phút **không** giới hạn được tấn công: đó là hạn của link, còn dòng `accounts_user` thì tồn tại mãi. Kẻ tấn công có thể "cắm" sẵn tài khoản cho nhiều email rồi chờ.
 
-Đã tái hiện bằng test trên code cũ (`main` `d3be90a`): kẻ tấn công đăng nhập thành công, mật khẩu của nạn nhân không dùng được.
+Đã tái hiện trên code cũ (`main` `d3be90a`): kẻ tấn công đăng nhập thành công, mật khẩu của nạn nhân không dùng được.
 
 ## 2. Cách sửa: tài khoản chỉ được tạo sau khi chứng minh mở được hộp thư
 
@@ -36,7 +36,7 @@ Kẻ tấn công nhập email nạn nhân ở bước 1 thì chỉ có một th�
 
 ## 3. Các điểm phải làm đúng (và đã kiểm thử)
 
-1. **Email lấy từ phiên, không lấy từ form.** Nếu để email trong ô ẩn, kẻ tấn công dùng link của chính mình rồi sửa ô ẩn thành email nạn nhân. Test `test_attacker_link_cannot_be_redirected_to_victim_email` gửi thêm ô `email` và kiểm tra nó bị bỏ qua.
+1. **Email lấy từ phiên, không lấy từ form.** Nếu để email trong ô ẩn, kẻ tấn công dùng link của chính mình rồi sửa ô ẩn thành email nạn nhân.
 2. **Mã không còn trên thanh địa chỉ ở trang nhập mật khẩu.** Mở link → 302 ngay, nên mã không vào lịch sử của trang form, không lọt qua header Referer khi trang tải tài nguyên. Log của link sai ghi đường dẫn `/account/dang-ky/xac-nhan/-/` thay vì mã thật (tham số `path` mới của `log_event`).
 3. **Đổi session ID khi cất email** để chống *session fixation*: kẻ tấn công không thể cài sẵn session ID cho nạn nhân rồi dùng ké phiên đã có email.
 4. **Link chỉ dùng được đến khi có tài khoản.** Email đã có tài khoản thì link báo "không còn hiệu lực". Hai tab cùng nộp một lúc thì UNIQUE của cột `email` chặn tab thứ hai (bắt `IntegrityError`).
@@ -71,6 +71,4 @@ Vượt giới hạn thư theo email thì vẫn hiện trang "Kiểm tra hộp t
 
 ## 6. Kiểm thử
 
-- `accounts/tests/test_signup.py`: 23 test, gồm đúng kịch bản tấn công ở mục 1 (`test_attacker_cannot_pre_register_victim_email`), ô email giả trong form, phiên, link hết hạn/sửa/dùng lại, hai tab, mật khẩu yếu hoặc giống email, CSRF, giới hạn theo email và IP, URL cũ trả 404.
-- `accounts/tests/test_signup_token.py`: 8 test cho mã link.
 - Chạy thật trên MySQL trong sandbox bằng trình duyệt (Playwright): kẻ tấn công nhập email nạn nhân → `accounts_user` không có dòng nào, kẻ tấn công mở trang hoàn tất bị 400; nạn nhân mở link → địa chỉ chuyển sang `/account/dang-ky/hoan-tat/`, tạo tài khoản → đúng 1 dòng `email_verified = 1`, `accounts_passwordhistory` 1 dòng (mật khẩu nạn nhân); mở lại link → 400; đăng nhập bằng mật khẩu kẻ tấn công thất bại, bằng mật khẩu nạn nhân thành công.

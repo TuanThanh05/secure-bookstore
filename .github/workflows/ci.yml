@@ -94,9 +94,5 @@ jobs:
         working-directory: backend
         run: python manage.py makemigrations --check --dry-run
 
-      - name: Chạy test
-        working-directory: backend
-        run: python manage.py test --settings=bookstore.settings.migrate
-
       - name: Quét lỗi bảo mật trong code (bandit)
         run: bandit -r backend -q

@@ -36,7 +36,7 @@
 | Giao diện | Template Django + CSS thuần, font và icon tự host; **không SPA, không CDN, không JS/CSS inline, không `|safe`, không `innerHTML`**. Ngoại lệ duy nhất: Cloudflare Turnstile ở trang đăng ký bước 1 |
 | Máy nhóm trưởng | Arch Linux, MySQL chạy bằng `sudo docker compose` (`compose.yaml`) |
 | Triển khai mẫu | Nginx (HTTPS) → Gunicorn (1 worker) → Django → MySQL; cấu hình mẫu trong `deploy/` |
-| CI (GitHub Actions) | MySQL 8.4 service → `db_setup` → `migrate` → `db_apply` → `db_check_grants` → `check` / `check --deploy` → `makemigrations --check` → test → `bandit -r backend -q` |
+| CI (GitHub Actions) | MySQL 8.4 service → `db_setup` → `migrate` → `db_apply` → `db_check_grants` → `check` / `check --deploy` → `makemigrations --check` → `bandit -r backend -q` |
 
 ---
 
@@ -54,7 +54,7 @@
 | `app_session` | `r_session` | Bảng phiên `django_session` | Chỉ bảng phiên (lưu mã băm cookie, chữ ký gắn dòng) |
 | `app_auth` | `r_auth` | Mọi lệnh ghi `accounts_user`, bảng 2FA, bảng django-axes | Ghi có trigger bảo vệ từng cột |
 | `bookstore_definer@localhost` | – | `DEFINER` của trigger, thủ tục, Event | Khóa đăng nhập, mật khẩu ngẫu nhiên không lưu |
-| `bookstore_migrate` | – | `migrate`, `test` (`--settings=bookstore.settings.migrate`) | Tạo/sửa bảng; mật khẩu chỉ trong `database/.env.db` |
+| `bookstore_migrate` | – | `migrate` (`--settings=bookstore.settings.migrate`) | Tạo/sửa bảng; mật khẩu chỉ trong `database/.env.db` |
 | `bookstore_backup@localhost` | – | Lệnh sao lưu | Chỉ đọc (`SELECT, SHOW VIEW, TRIGGER, EVENT`, `SHOW_ROUTINE`), chỉ đăng nhập tại chỗ |
 
 Router Django: `SessionRouter`, `TwoFactorRouter`, `LockoutRouter` (bảng axes → `app_auth`), `AccountWriteRouter` (ghi `User` → `app_auth`), `MigrateOnDefaultRouter`. Lệnh `python manage.py db_check_grants` thử thật **142** trường hợp quyền (được/bị từ chối) trên từng tài khoản; CI chạy lệnh này mỗi PR.
@@ -176,7 +176,6 @@ secure-bookstore/
 ├── database/                 # 01_bang.sql, 02_trigger_thu_tuc.sql, 03_phan_quyen.sql, config/my.cnf, .env.db.example
 ├── deploy/                   # nginx/, gunicorn.conf.py
 ├── docs/                     # tài liệu từng chức năng, contract.md, PROJECT_CONTEXT.md, SECURITY_CHECKLIST.md, AI_TRACE.md
-├── security-tests/           # dành cho kiểm thử
 ├── compose.yaml  requirements.txt  .env.example  README.md
 ```
 
@@ -199,5 +198,5 @@ Cài đặt một máy (chi tiết `database/README.md`): `db_setup` → `migrat
 
 - Mỗi biện pháp có kịch bản: tấn công trên bản lỗi thành công, trên bản an toàn bị chặn.
 - `main` luôn là bản an toàn và là bản nộp. Bản lỗi để ở nhánh riêng `demo-vulnerable`, tạo từ `main` **sau khi `main` hoàn thiện**, mỗi lỗ hổng một commit; không bao giờ merge vào `main`, không có cờ bật lỗi trong code.
-- Bằng chứng tái hiện đã có sẵn trong bộ test: mỗi lỗ hổng do nhóm trưởng tự phát hiện hoặc do báo cáo rà soát nêu đều có test tái hiện trên mã cũ (ví dụ chiếm tài khoản trước khi đăng ký, token trong nhật ký, dò email qua trạng thái khóa, khóa tài khoản người khác qua trang xác thực lại).
+- Bộ test tự động (gồm test tái hiện từng lỗ hổng do nhóm trưởng tự phát hiện hoặc do báo cáo rà soát nêu, chạy trên mã cũ để chứng minh) được tách khỏi `main` sang nhánh `tests` (2026-12-14), để bản nộp chỉ còn mã nguồn chạy thật.
 - Báo cáo rà soát bảo mật bằng AI và phản hồi của nhóm: file `phan-hoi-bao-cao-ra-soat-bao-mat.md` (lưu ngoài repo).
