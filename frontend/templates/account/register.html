@@ -6,7 +6,7 @@
 
 {% block content %}
   <h1 class="auth__title">Tạo tài khoản</h1>
-  <p class="auth__lead">Nhập email của bạn. Chúng tôi sẽ gửi một link để bạn đặt tên đăng nhập và mật khẩu.</p>
+  <p class="auth__lead">Nhập email của bạn.</p>
 
   <form method="post" class="auth-form" novalidate>
     {% csrf_token %}
@@ -36,7 +36,7 @@
       </div>
     {% endif %}
 
-    <button type="submit" class="btn auth-form__submit">Gửi link đăng ký</button>
+    <button type="submit" class="btn auth-form__submit">Tạo tài khoản</button>
   </form>
 
   <p class="auth__switch">Đã có tài khoản? <a href="{% url 'accounts:login' %}">Đăng nhập</a></p>
