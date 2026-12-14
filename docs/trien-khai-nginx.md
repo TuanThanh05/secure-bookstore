@@ -68,41 +68,156 @@ Gunicorn (`deploy/gunicorn.conf.py`):
 
 ## 4. Chạy demo trên máy (Arch Linux)
 
-1. Cài:
-   ```zsh
-   sudo pacman -S nginx
-   ```
-   Gunicorn đã có trong `requirements.txt`, nên chạy `pip install -r requirements.txt` là có.
-2. Tên miền demo: thêm `127.0.0.1 bookstore.local` vào `/etc/hosts`.
-3. Chứng chỉ tự ký (trình duyệt sẽ cảnh báo, bấm chấp nhận khi demo):
-   ```zsh
-   sudo mkdir -p /etc/nginx/ssl
-   ```
-   ```zsh
-   sudo openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=bookstore.local" -addext "subjectAltName=DNS:bookstore.local" -keyout /etc/nginx/ssl/bookstore.key -out /etc/nginx/ssl/bookstore.crt
-   ```
-   Khóa `bookstore.key` là bí mật: không commit, không gửi cho ai.
-4. Nginx của Arch không tự đọc `conf.d/`:
-   - Trong `/etc/nginx/nginx.conf`, thêm `include /etc/nginx/conf.d/*.conf;` vào khối `http { }` và xóa khối `server { listen 80; ... }` mặc định.
-   - Chép `deploy/nginx/secure-bookstore.conf` vào `/etc/nginx/conf.d/`.
-   - Sửa các dòng có chữ `ĐỔI`, nhất là đường dẫn `/srv/secure-bookstore/` thành thư mục repo.
-   - Nginx chạy bằng user `http`, nên phải đọc được thư mục `staticfiles/` và `media/`. Thư mục home thường là `700`; nếu bị 403 thì chép hai thư mục này sang `/srv/secure-bookstore/`.
-5. `.env` cho prod:
-   - `DJANGO_ALLOWED_HOSTS=bookstore.local`
-   - `DJANGO_CSRF_TRUSTED_ORIGINS=https://bookstore.local`
-   - `TRUSTED_PROXY_IPS=127.0.0.1`
-   - Key Turnstile thật, và thêm hostname `bookstore.local` vào widget trên Cloudflare.
-6. File tĩnh, rồi chạy Gunicorn và Nginx:
-   ```zsh
-   cd backend && python manage.py collectstatic --settings=bookstore.settings.prod
-   ```
-   ```zsh
-   gunicorn -c ../deploy/gunicorn.conf.py
-   ```
-   ```zsh
-   sudo nginx -t && sudo systemctl restart nginx
-   ```
-7. Mở `https://bookstore.local`.
+Đã chạy thành công trên máy nhóm trưởng ngày 2026-12-14. Các lệnh chạy ở **thư mục gốc repo** (nơi có `compose.yaml`) trừ khi ghi khác, venv đã bật, MySQL trong Docker đang `healthy` (`sudo docker compose ps`).
+
+### 4.1. Cài Nginx và tên miền demo
+
+```zsh
+sudo pacman -S nginx
+```
+```zsh
+echo "127.0.0.1 bookstore.local" | sudo tee -a /etc/hosts
+```
+
+Gunicorn đã có trong `requirements.txt`.
+
+### 4.2. Chứng chỉ: một CA demo riêng + một chứng chỉ trang web
+
+**Không** dùng một chứng chỉ tự ký duy nhất. Lệnh `openssl req -x509` mặc định đánh dấu chứng chỉ là CA. Nhập nó vào trình duyệt thì Firefox báo `MOZILLA_PKIX_ERROR_CA_CERT_USED_AS_END_ENTITY` (một chứng chỉ vừa là CA vừa là chứng chỉ trang web). Nếu bấm chấp nhận rủi ro thì trình duyệt cũng bỏ qua HSTS.
+
+Cách đúng:
+- **CA demo:** chỉ dùng để ký, và bị giới hạn chỉ ký được cho `bookstore.local` (`nameConstraints`). Trình duyệt tin CA này cũng không bị giả mạo trang khác.
+- **Chứng chỉ trang web:** `CA:FALSE`, chỉ dùng cho `bookstore.local`, dùng để xác thực máy chủ.
+- **Khóa CA bị xóa ngay sau khi ký:** không ai ký thêm được chứng chỉ nào.
+
+```zsh
+sudo mkdir -p /etc/nginx/ssl
+```
+```zsh
+sudo openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=Bookstore Demo CA" -addext "basicConstraints=critical,CA:TRUE,pathlen:0" -addext "keyUsage=critical,keyCertSign,cRLSign" -addext "nameConstraints=critical,permitted;DNS:bookstore.local" -keyout /etc/nginx/ssl/demo-ca.key -out /etc/nginx/ssl/demo-ca.crt
+```
+```zsh
+sudo openssl req -x509 -newkey rsa:2048 -nodes -days 365 -CA /etc/nginx/ssl/demo-ca.crt -CAkey /etc/nginx/ssl/demo-ca.key -subj "/CN=bookstore.local" -addext "basicConstraints=critical,CA:FALSE" -addext "subjectAltName=DNS:bookstore.local" -addext "keyUsage=critical,digitalSignature,keyEncipherment" -addext "extendedKeyUsage=serverAuth" -keyout /etc/nginx/ssl/bookstore.key -out /etc/nginx/ssl/bookstore.crt
+```
+```zsh
+sudo rm /etc/nginx/ssl/demo-ca.key
+```
+```zsh
+sudo chmod 600 /etc/nginx/ssl/bookstore.key
+```
+
+`bookstore.key` là bí mật: không commit, không gửi cho ai. Chứng chỉ hết hạn sau 365 ngày; muốn làm mới thì chạy lại cả 4 lệnh trên (tạo CA mới) và nhập lại CA mới vào trình duyệt.
+
+### 4.3. File `nginx.conf` chính
+
+File mặc định của Arch có sẵn một khối `server` cổng 80 và không đọc thư mục `conf.d/`. Thay bằng bản rút gọn, có sao lưu bản cũ:
+
+```zsh
+sudo cp /etc/nginx/nginx.conf /etc/nginx/nginx.conf.bak
+```
+```zsh
+sudo mkdir -p /etc/nginx/conf.d
+```
+```zsh
+sudo tee /etc/nginx/nginx.conf > /dev/null <<'EOF'
+user http;
+worker_processes auto;
+events { worker_connections 1024; }
+http {
+    include mime.types;
+    default_type application/octet-stream;
+    sendfile on;
+    keepalive_timeout 65;
+    server_tokens off;
+    include /etc/nginx/conf.d/*.conf;
+}
+EOF
+```
+
+### 4.4. Cấu hình site
+
+Lệnh dưới chép `deploy/nginx/secure-bookstore.conf` và tự thay `/srv/secure-bookstore` bằng đường dẫn repo (`$PWD`). Đường dẫn chứng chỉ trong file mẫu đã đúng `/etc/nginx/ssl/`.
+
+```zsh
+sed "s#/srv/secure-bookstore#$PWD#g" deploy/nginx/secure-bookstore.conf | sudo tee /etc/nginx/conf.d/secure-bookstore.conf > /dev/null
+```
+
+### 4.5. Quyền đọc cho Nginx (chỉ 2 thư mục)
+
+Nginx chạy bằng user `http`, còn thư mục home thường là `700`. **Không** mở quyền đọc cả repo, vì trong repo có `.env`. Dùng ACL: user `http` chỉ được đi qua các thư mục cha (`x`) và chỉ đọc `staticfiles/`, `media/`.
+
+```zsh
+mkdir -p staticfiles media/covers
+```
+```zsh
+d=$PWD; while [[ $d != / ]]; do sudo setfacl -m u:http:x "$d"; d=${d:h}; done
+```
+```zsh
+sudo setfacl -R -m u:http:rX staticfiles media
+```
+```zsh
+sudo setfacl -R -d -m u:http:rX media
+```
+
+Lệnh cuối đặt quyền mặc định, để ảnh bìa upload sau này Nginx cũng đọc được.
+
+### 4.6. `.env` cho prod (sửa tay)
+
+- `DJANGO_ALLOWED_HOSTS=bookstore.local`
+- `DJANGO_CSRF_TRUSTED_ORIGINS=https://bookstore.local`
+- `TRUSTED_PROXY_IPS=127.0.0.1`
+- `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`: key thật (`prod` từ chối chạy với key thử), và thêm hostname `bookstore.local` vào widget trên Cloudflare.
+
+Khi `TRUSTED_PROXY_IPS=127.0.0.1` thì **không chạy `runserver` song song**: `runserver` cũng nghe ở `127.0.0.1`, nên Django sẽ tin header `X-Real-IP` tự gửi (giả được IP). Quay lại chạy dev thì để trống dòng này.
+
+### 4.7. Kiểm tra cấu hình prod, gom file tĩnh, chạy Gunicorn
+
+```zsh
+cd backend
+```
+```zsh
+python manage.py check --deploy --settings=bookstore.settings.prod
+```
+```zsh
+python manage.py collectstatic --noinput --settings=bookstore.settings.prod
+```
+
+Mở một terminal riêng, đứng trong `backend/`, bật venv, chạy rồi giữ terminal này mở:
+
+```zsh
+gunicorn -c ../deploy/gunicorn.conf.py
+```
+
+### 4.8. Bật Nginx
+
+```zsh
+sudo nginx -t
+```
+```zsh
+sudo systemctl enable --now nginx
+```
+
+Sửa cấu hình sau này thì chạy `sudo nginx -t` rồi `sudo systemctl reload nginx`.
+
+### 4.9. Cho Firefox tin CA demo
+
+```zsh
+cp /etc/nginx/ssl/demo-ca.crt ~/Downloads/
+```
+
+1. Gõ `about:preferences#privacy`, kéo xuống mục **Certificates**, bấm **View Certificates…**.
+2. Tab **Authorities** → **Import…** → chọn `~/Downloads/demo-ca.crt` (**không** phải `bookstore.crt`).
+3. Tick **Trust this CA to identify websites** → **OK**.
+4. Đóng hẳn tab cũ, mở lại `https://bookstore.local`: có ổ khóa, không cảnh báo.
+
+Chrome/Chromium trên Linux dùng kho chứng chỉ riêng; khi demo dùng Firefox. Demo xong có thể gỡ "Bookstore Demo CA" (tab Authorities → **Delete or Distrust…**).
+
+### 4.10. Lỗi hay gặp
+
+- `check --deploy` báo `(2002, "Can't connect to server on '127.0.0.1' (115)")`: MySQL trong Docker chưa chạy. `sudo docker compose up -d db` rồi đợi `healthy`.
+- `docker compose up` báo `Bind for 127.0.0.1:3306 failed: port is already allocated`: cổng 3306 đang bị thứ khác giữ. Xem bằng `sudo docker ps --filter publish=3306` (container của project khác → `docker stop`) và `sudo ss -ltnp 'sport = :3306'` (`mysqld`/`mariadbd` cài thẳng trên máy → `systemctl stop`; `docker-proxy` kẹt → `sudo systemctl restart docker`).
+- Firefox báo `MOZILLA_PKIX_ERROR_CA_CERT_USED_AS_END_ENTITY`: đang dùng một chứng chỉ tự ký duy nhất; làm lại theo mục 4.2.
+- Bị 403 khi tải CSS/ảnh: thiếu quyền ACL ở mục 4.5.
 
 ## 5. Kiểm tra
 
@@ -112,15 +227,25 @@ Kiểm tra tự động:
   - Tái hiện phát hiện số 12 qua giả lập Nginx: admin không bị khóa bởi IP khác; chỉ IP kẻ tấn công bị khóa và log ghi đúng IP; đổi header giả mỗi lần cũng không vượt được axes.
 - CI chạy `check --deploy` với `TRUSTED_PROXY_IPS=127.0.0.1`.
 
-Thử tay sau khi dựng Nginx (bước 4):
-- Đăng nhập sai 5 lần, rồi vào trang Nhật ký: cột IP phải là IP thật, không phải `127.0.0.1`.
-- Kiểm tra từ ngoài không vào thẳng Gunicorn được (lệnh dưới phải lỗi kết nối):
+Thử tay sau khi dựng Nginx (mục 4):
+- HTTP tự chuyển sang HTTPS, kết quả phải là `301 https://bookstore.local/`:
   ```zsh
-  curl http://<IP LAN của máy>:8000/
+  curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" http://bookstore.local/
   ```
+- Header bảo mật: phải có `Strict-Transport-Security`, `Content-Security-Policy`, `X-Frame-Options: DENY`, và `Server: nginx` không kèm số phiên bản:
+  ```zsh
+  curl -skI https://bookstore.local/account/login/
+  ```
+- HSTS có hiệu lực (sau mục 4.9): mở `https://bookstore.local` một lần, rồi trong DevTools tab Network gõ `http://bookstore.local`. Firefox tự chuyển sang `https` ngay trong trình duyệt, không cần máy chủ trả `301`.
+- Từ ngoài không vào thẳng Gunicorn được (lệnh dưới phải lỗi kết nối):
+  ```zsh
+  curl -s -m 3 http://$(ip -4 route get 1.1.1.1 | awk '{print $7}'):8000/
+  ```
+- IP thật: đăng nhập sai rồi vào trang Nhật ký xem cột IP. Mở web **ngay trên máy chủ** thì IP đúng là `127.0.0.1`. Muốn thấy IP khác thì mở từ máy khác trong mạng LAN (trỏ `bookstore.local` về IP LAN của máy chủ trong file hosts của máy đó, và nhập CA demo vào máy đó).
 
 ## 6. Giới hạn đã biết
 
+- Chứng chỉ ở mục 4.2 là CA demo tự tạo, chỉ máy đã nhập CA mới tin. Máy chủ công khai thật phải dùng chứng chỉ của CA công khai (ví dụ Let's Encrypt).
 - Access log của Nginx không ghi 2 đường dẫn chứa mã (chốt 2026-11-20). `error_log` vẫn có thể chứa dòng request khi Gunicorn lỗi hoặc không phản hồi; giữ quyền đọc log ở mức root. Thêm URL nào chứa mã bí mật thì phải thêm vào khối `map`.
 - Chỉ 1 tiến trình Gunicorn. Muốn nhiều tiến trình thì phải chuyển cache sang chỗ dùng chung (ví dụ Redis) trước.
 - Máy chủ phải đồng bộ giờ (`timedatectl set-ntp true`), nếu không mã xác thực 2 bước sẽ sai (`docs/xac-thuc-2-buoc.md` mục 5).
