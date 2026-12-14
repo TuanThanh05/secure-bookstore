@@ -59,11 +59,11 @@ Cách làm: form xác nhận (`/dashboard/tai-khoan/<id>/khoa/` hoặc `/mo-khoa
 1. `lock_account` gọi `core.session_store.end_user_sessions(user_id)` sau khi `sp_staff_account_lock` thành công (đọc từng dòng phiên bằng đúng khóa đã băm, xóa dòng có `_auth_user_id` của khách). Thủ tục báo lỗi thì không xóa gì.
 2. `core.middleware.InactiveAccountSessionMiddleware` (ngay sau `AuthenticationMiddleware`): phiên còn `_auth_user_id` mà người dùng không còn hợp lệ (bị khóa bằng bất kỳ cách nào, kể cả sửa thẳng CSDL) thì `session.flush()` + log `logout` (`detail.reason = "account_inactive"`).
 
-Kiểm tra: `core/tests/test_inactive_session.py` (2/4 test trượt trên code cũ: phiên bị đánh cắp sống lại sau khi mở khóa); sandbox: khóa bằng thủ tục thật → 1 phiên bị xóa, mở khóa → cookie cũ vẫn phải đăng nhập lại; khóa bằng root `UPDATE` (không qua hàm) → middleware vẫn hủy phiên.
+Kiểm tra trong sandbox: khóa bằng thủ tục thật → 1 phiên bị xóa, mở khóa → cookie cũ vẫn phải đăng nhập lại; khóa bằng root `UPDATE` (không qua hàm) → middleware vẫn hủy phiên.
 
 ## 4. Bảo mật đã kiểm tra
 
-Test `dashboard/tests/test_accounts.py`, `db_check_grants` tổng 58, chạy thật trong sandbox:
+`db_check_grants` tổng 58, chạy thật trong sandbox:
 
 - Danh sách không có tài khoản nhân viên; email/SĐT đầy đủ không có trong HTML trang thường; trang đầy đủ chưa xác thực lại → chuyển tới trang xác thực lại; xem đầy đủ → có log.
 - Tìm username bằng `%`, `' OR 1=1 -- ` → 0 kết quả; trạng thái lạ → bỏ qua (thủ tục cũng từ chối `INVALID_INPUT`).

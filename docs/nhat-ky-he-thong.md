@@ -40,8 +40,6 @@ Chưa dùng: `otp_failed` (không có 2FA), `payment_*` (nhánh thanh toán).
 
 Log cũ đã ghi trước bản sửa vẫn còn token nhưng **đã hết hạn** (5 phút hoặc đã đổi mật khẩu) – giữ nguyên, không sửa nhật ký đã ghi (chốt 2026-11-20); tự xóa sau 1 năm.
 
-Kiểm tra: `accounts/tests/test_password_reset.py::ResetLinkLoggingTests` (3/4 test trượt trên code cũ), `core/tests/test_security_log.py`.
-
 **Access log của Nginx (chốt b, 2026-11-20):** `deploy/nginx/secure-bookstore.conf` không ghi access log cho `/account/dat-lai-mat-khau/…` và `/account/dang-ky/xac-nhan/…` (khối `map` + `access_log … if=`), xem `docs/trien-khai-nginx.md` mục 3.
 
 ## 3. Nhật ký thay đổi dữ liệu
@@ -70,7 +68,7 @@ Kiểm tra đầu vào trong thủ tục: loại/bảng chỉ chữ thường v�
 
 ## 5. Đã kiểm tra
 
-Test `dashboard/tests/test_logs.py`, `db_check_grants` tổng 66, chạy thật trong sandbox:
+`db_check_grants` tổng 66, chạy thật trong sandbox:
 
 - Trang nhật ký chưa xác thực lại → chuyển tới trang xác thực lại; khách → 403; mỗi lần xem có log.
 - Lọc loại/mức độ/ngày/username-IP đúng; loại lạ, ngày ngược → báo lỗi, không gọi CSDL; tìm `%`, `' OR 1=1 -- ` → 0 dòng; tham số sai gọi thẳng thủ tục → `INVALID_INPUT`.

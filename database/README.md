@@ -79,7 +79,6 @@ Sau đó nạp lại dữ liệu thử nếu có (file seed cục bộ của b�
 - Trigger/view/thủ tục: thêm vào `02_trigger_thu_tuc.sql`, đúng phần theo thứ tự phụ thuộc (`1x` trigger tài khoản, `2x` danh mục, `3x` đơn hàng, `4x` quản trị); phần mới mở đầu bằng dòng `-- Phần NN: ...`. Mỗi đối tượng tự `DROP ... IF EXISTS` trước khi tạo; được dùng `DELIMITER`. Luôn ghi `DEFINER = 'bookstore_definer'@'localhost'`.
 - Đối tượng mới cần quyền: thêm `GRANT ... TO 'r_customer'` (hoặc `r_staff`) vào `03_phan_quyen.sql`, rồi chạy `db_apply`.
 - Đổi lược đồ (cột, chỉ mục, CHECK): sửa thẳng `01_bang.sql` cho đúng trạng thái mới, không thêm file hay migration mới. Ghi rõ trong PR là mọi người phải "Làm lại sạch".
-- `manage.py test` tạo CSDL tạm `test_bookstore` **không có** trigger và phân quyền. Kiểm tra phân quyền thì thử trên CSDL thật.
 
 ## Lỗi hay gặp
 

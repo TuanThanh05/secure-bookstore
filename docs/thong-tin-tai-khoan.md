@@ -46,8 +46,8 @@ Rủi ro thực tế là **phiên đăng nhập bị chiếm**: quản trị vi�
 
 ## 5. Kiểm thử
 
-- `accounts/tests/test_profile.py`: khách thấy email/tên của mình; chưa đăng nhập → trang đăng nhập; nhân viên bị chuyển sang trang quản trị; có `no-store`; POST → 405.
-- `dashboard/tests/test_profile.py`:
+- Trang thông tin của khách: khách thấy email/tên của mình; chưa đăng nhập → trang đăng nhập; nhân viên bị chuyển sang trang quản trị; có `no-store`; POST → 405.
+- Trang thông tin của admin:
   - email không có trong HTML trang thường, kể cả sau khi xác thực lại;
   - khách nhận 403;
   - `/lien-he/` chưa xác thực lại → chuyển tới trang xác thực lại;
@@ -89,11 +89,11 @@ Luồng: trang Thông tin tài khoản → nút **Cập nhật thông tin** → 
 
 - **Quyền tối thiểu:** `r_customer` chỉ có `SELECT` trên bảng lịch sử. Mức lộ không tăng vì `r_customer` vốn đã đọc được `accounts_user.password` để kiểm tra đăng nhập. Kẻ tấn công có SQL injection cũng không xóa được lịch sử để quay lại dùng mật khẩu cũ (thử INSERT/UPDATE/DELETE bằng `app_customer` đều bị MySQL từ chối, lỗi 1142).
 - **Thông báo lỗi chung:** "Mật khẩu này trùng với một trong 5 mật khẩu gần nhất…", không nói trùng lần thứ mấy.
-- **Dự phòng:** nếu bảng lịch sử chưa có dòng nào (ví dụ CSDL test không có trigger), validator vẫn so với mật khẩu đang dùng trong `accounts_user`.
+- **Dự phòng:** nếu bảng lịch sử chưa có dòng nào (ví dụ trigger chưa được cài), validator vẫn so với mật khẩu đang dùng trong `accounts_user`.
 - **Thời gian:** mỗi lần đổi băm thử tối đa 5 lần (PBKDF2), khoảng nửa giây. Chấp nhận được vì chỉ người đã đăng nhập hoặc có link đặt lại mới tới bước này.
 - **Đánh đổi đã biết:** khi nâng cấp Django tăng số vòng băm, Django tự băm lại mật khẩu của khách lúc đăng nhập. Cột `password` đổi dù mật khẩu không đổi, trigger ghi thêm một dòng trùng, nên lịch sử thực tế ngắn đi một mật khẩu. Hiếm gặp, chấp nhận.
 - Số 5 xuất hiện ở hai chỗ phải khớp nhau: `OPTIONS history_count` trong `settings/base.py` và `OFFSET 4` trong trigger.
-- **Kiểm thử:** `accounts/tests/test_password_history.py` (7 test). Trigger chỉ kiểm tra được trên CSDL thật vì CSDL test không có trigger: đăng ký 1 dòng, đổi 6 lần còn 5 dòng, sửa cột khác không thêm dòng.
+- **Kiểm thử trên CSDL thật:** đăng ký 1 dòng, đổi 6 lần còn 5 dòng, sửa cột khác không thêm dòng.
 
 ## 8b. Quy tắc mật khẩu và độ dài tối đa 64 ký tự
 
@@ -122,10 +122,7 @@ Luồng: trang Thông tin tài khoản → nút **Cập nhật thông tin** → 
 
 **Không có** quy tắc bắt buộc chữ hoa, chữ số, ký tự đặc biệt. NIST khuyên dùng độ dài và danh sách chặn thay vì bắt trộn ký tự, vì bắt trộn thì người dùng đặt kiểu `Password1!`.
 
-**Kiểm thử:** `accounts/tests/test_password_max_length.py`:
-- 64 ký tự thì đăng nhập được, 65 thì bị chặn ở từng form.
-- Dùng mock để chắc chắn `authenticate()` và `validate_password()` không được gọi.
-- Tắt `cap_password_fields` thì 5 test báo lỗi.
+**Kiểm thử:** 64 ký tự thì đăng nhập được, 65 thì bị chặn ở từng form.
 
 **Khi áp dụng:** tài khoản nào đang có mật khẩu dài hơn 64 ký tự sẽ không đăng nhập được nữa. Khách thì dùng "Quên mật khẩu"; admin thì dùng lệnh `doi_mat_khau_admin`.
 
@@ -147,7 +144,6 @@ python manage.py doi_mat_khau_admin <tên đăng nhập> --settings=bookstore.se
   7. Gửi thư báo tới email gốc, **không kèm link nào** (không có gì để bấm vào trên web).
 - **Email gốc phải là email thật**: kiểm tra email của tài khoản admin sau `tao_admin` (lệnh tạo admin, xem `docs/xac-thuc-2-buoc.md`).
 - Trang thông tin quản trị ghi "Không thể đổi mật khẩu". Đây chỉ là lớp gây nhiễu, **không tính là biện pháp bảo mật**; biện pháp thật là không có đường đổi trên web.
-- **Kiểm thử:** `accounts/tests/test_admin_password_command.py` (9 test).
 
 ## 10. Cập nhật thông tin của quản trị viên (họ, tên, SĐT)
 
@@ -164,4 +160,4 @@ python manage.py doi_mat_khau_admin <tên đăng nhập> --settings=bookstore.se
   Django lưu bằng `save(using="staff", update_fields=[...])` nên câu UPDATE chỉ chứa đúng các cột đã đổi.
 - **Đánh đổi đã biết:** ở lớp CSDL, `app_staff` vẫn sửa được tên/SĐT của admin khác (MySQL không biết admin nào đang dùng web). Lớp Django chặn việc này: view chỉ sửa `request.user`, không nhận id từ request.
 - **Log** `profile_updated` chỉ ghi tên cột, không ghi giá trị. Không đổi gì thì không ghi.
-- **Kiểm thử:** `dashboard/tests/test_profile_update.py` (10 test). Trong test, kết nối `staff` là kết nối riêng nên sẽ chờ khóa của transaction test; test kiểm tra code gọi `using="staff"` rồi cho ghi qua `default`. Quyền theo cột và trigger được kiểm tra trên CSDL thật (bảng trên).
+- **Kiểm thử:** quyền theo cột và trigger được kiểm tra trên CSDL thật (bảng trên).

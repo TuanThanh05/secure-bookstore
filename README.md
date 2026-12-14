@@ -23,7 +23,6 @@ backend/         Django: bookstore (settings), core, accounts, catalog, orders, 
 frontend/        templates/ và static/ (xem frontend/README.md)
 database/        lược đồ, tài khoản, trigger/view/thủ tục, cấu hình MySQL
 deploy/          Nginx, Gunicorn
-security-tests/  script kiểm thử bảo mật và bằng chứng
 docs/            tài liệu từng chức năng, PROJECT_CONTEXT, SECURITY_CHECKLIST, AI_TRACE, hợp đồng FE–BE
 ```
 

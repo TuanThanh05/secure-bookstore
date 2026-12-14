@@ -88,7 +88,6 @@ Lỗi nghiệp vụ hiện thông báo tiếng Việt rồi quay về trang đơ
 
 ## 7. Đã kiểm tra
 
-- Test `payments/tests/test_simulate.py` (15 test): tắt cờ không xuống CSDL; mã đơn sai mẫu bị chặn; nhân viên/ẩn danh bị chặn; đổi lỗi SIGNAL; lỗi quyền và lỗi lạ không bị nuốt; giới hạn tần suất + log; từ chối trong `transaction.atomic`; view: thành công kèm mã giao dịch, đơn người khác 404 + `idor_attempt`, thông báo lỗi nghiệp vụ, GET 405, thiếu CSRF 403, nút chỉ hiện khi bật cờ và đơn còn chờ, tắt cờ hiện "Chưa cấu hình cổng thanh toán". Tổng 404 test.
 - Chạy thật trên MySQL trong sandbox:
   - thanh toán đơn còn hạn → đơn `paid` có `paid_at`; một dòng `payments_payment` loại `simulated`, `signature_valid = 0`, số tiền đúng bằng `total`, IP; nhật ký đơn ghi `pending → paid` nguồn **Khách**;
   - thanh toán lần 2 → `ORDER_ALREADY_PAID`; hủy đơn đã thanh toán → `ORDER_NOT_CANCELLABLE`; khách khác → `ORDER_NOT_FOUND`; id quản trị → `NOT_CUSTOMER`; đơn quá hạn → `ORDER_EXPIRED`; đơn đã hủy → `ORDER_NOT_PAYABLE`; IP chứa ký tự lạ → `INVALID_INPUT`;

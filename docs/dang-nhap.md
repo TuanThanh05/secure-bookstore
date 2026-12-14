@@ -57,7 +57,6 @@ không gọi được (1370). Tham số được kiểm: IP 1–45 ký tự, c�
 | `frontend/templates/account/email/password_reset.txt` | thêm dòng tên đăng nhập |
 | phần 46 của `database/02_trigger_thu_tuc.sql`, `database/03_phan_quyen.sql` | thủ tục + quyền |
 | `backend/core/management/commands/db_check_grants.py` | thêm 4 kiểm tra (tổng 138) |
-| `backend/accounts/tests/test_login_username_only.py` | test mới |
 
 ## 4. Kiểm tra
 
@@ -65,7 +64,6 @@ không gọi được (1370). Tham số được kiểm: IP 1–45 ký tự, c�
 cd backend
 python manage.py db_apply
 python manage.py db_check_grants      # "Cả 138 kiểm tra phân quyền đều đúng."
-python manage.py test accounts.tests.test_login_username_only --settings=bookstore.settings.migrate
 ```
 
 Thử tay: đăng nhập sai 20 lần bằng 20 tên khác nhau, lần thứ 21 nhập đúng tài khoản thật thì phải ra trang báo

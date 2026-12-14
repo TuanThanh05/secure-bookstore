@@ -61,7 +61,7 @@ Chốt 2026-11-15, thay cho `v_public_books` / `v_public_categories` trong issue
   - `p_query`: NULL/rỗng = không lọc; tối đa 100 ký tự (hơn → `INVALID_INPUT`); tìm trong tên sách hoặc tác giả, không phân biệt hoa/thường và dấu; ký tự `%`, `_`, `\` được thoát nên chỉ tìm đúng chữ người dùng gõ. Không có SQL động.
   - Mới nhất trước (`created_at DESC`), tối đa 200 cuốn (chưa có phân trang).
 - **Django:** `catalog/services.py` giữ nguyên `list_categories()` và `list_public_books(category_id=None, q="")`; gọi `callproc` với tham số truyền riêng; `catalog/views.py` và template không đổi.
-- **Kiểm thử:** `catalog/tests/test_public_catalog.py`, `catalog/tests/test_home.py`; `db_check_grants` có 4 dòng cho phần này. Đã chạy trên CSDL thật: sách ẩn và thể loại chỉ có sách ẩn không lộ, đánh giá ẩn không được tính, `' OR 1=1 -- `, `%' UNION SELECT password FROM accounts_user -- `, `%`, `_` đều trả 0 kết quả, không lỗi 500.
+- **Kiểm thử:** `db_check_grants` có 4 dòng cho phần này. Đã chạy trên CSDL thật: sách ẩn và thể loại chỉ có sách ẩn không lộ, đánh giá ẩn không được tính, `' OR 1=1 -- `, `%' UNION SELECT password FROM accounts_user -- `, `%`, `_` đều trả 0 kết quả, không lỗi 500.
 
 ## Đánh giá sách: `sp_review_save`, `sp_review_get_mine`, `sp_review_can_write`
 
@@ -103,9 +103,9 @@ mine = get_my_review(request.user, book_id)                 # MyReview hoặc No
 | Race condition | UNIQUE + `ON DUPLICATE KEY UPDATE`; khóa chia sẻ dòng sách trong lúc ghi |
 | CSRF, chỉ POST, bắt buộc đăng nhập | Áp dụng ở view khi làm trang chi tiết sách |
 
-Đã chạy trên CSDL thật: gửi mới, sửa, điểm 6, nội dung rỗng, admin gửi, sách không có, sách ẩn, `app_customer` INSERT/UPDATE/DELETE thẳng (1142), giả `user_id` của admin khi gọi thủ tục (`NOT_CUSTOMER`), hai lần bấm cùng lúc (1 dòng), lần thứ 6 trong giờ (`RATE_LIMITED`), sửa đánh giá đã bị ẩn (vẫn ẩn). Test: `catalog/tests/test_reviews.py`.
+Đã chạy trên CSDL thật: gửi mới, sửa, điểm 6, nội dung rỗng, admin gửi, sách không có, sách ẩn, `app_customer` INSERT/UPDATE/DELETE thẳng (1142), giả `user_id` của admin khi gọi thủ tục (`NOT_CUSTOMER`), hai lần bấm cùng lúc (1 dòng), lần thứ 6 trong giờ (`RATE_LIMITED`), sửa đánh giá đã bị ẩn (vẫn ẩn).
 
-Đã chạy thêm trên CSDL thật (2026-11-20): migration xóa 3 trên 5 đánh giá thử của khách chưa nhận sách. Bằng `app_customer`: khách đã nhận sách gọi `sp_review_can_write` → 1 và gửi được; sách chưa từng mua, hoặc chỉ có đơn đã hủy → 0 và `NOT_PURCHASED`; ghi thẳng bảng → 1142. Trên web: khách chưa nhận sách không thấy form; gửi POST lén thì bị đưa về trang sách kèm log `access_denied`. Test: `catalog/tests/test_book_detail.py` (`ReviewPurchasedOnlyTests`).
+Đã chạy thêm trên CSDL thật (2026-11-20): migration xóa 3 trên 5 đánh giá thử của khách chưa nhận sách. Bằng `app_customer`: khách đã nhận sách gọi `sp_review_can_write` → 1 và gửi được; sách chưa từng mua, hoặc chỉ có đơn đã hủy → 0 và `NOT_PURCHASED`; ghi thẳng bảng → 1142. Trên web: khách chưa nhận sách không thấy form; gửi POST lén thì bị đưa về trang sách kèm log `access_denied`.
 
 ## Trang chi tiết sách: `sp_public_book_get`, `sp_review_list`
 
@@ -127,7 +127,7 @@ Form đánh giá theo người xem:
 | Khách chưa đánh giá | Nút "Đánh giá" |
 | Khách đã đánh giá | Nút "Sửa đánh giá", form điền sẵn; nếu đánh giá bị ẩn thì báo "đang bị quản trị viên ẩn" |
 
-Bảo mật đã kiểm tra (test `catalog/tests/test_book_detail.py` + chạy thật trong sandbox): sách ẩn → 404 cả trang lẫn POST; `user_id` gửi kèm form bị bỏ qua; thiếu CSRF → 403; GET `/danh-gia/` → 405; nội dung `<script>` hiện ra như chữ (`linebreaksbr` escape trước rồi mới thêm `<br>`); tên thật không có trong HTML; lỗi form hiện lại trang với mã 400 và form đang mở.
+Bảo mật đã kiểm tra (chạy thật trong sandbox): sách ẩn → 404 cả trang lẫn POST; `user_id` gửi kèm form bị bỏ qua; thiếu CSRF → 403; GET `/danh-gia/` → 405; nội dung `<script>` hiện ra như chữ (`linebreaksbr` escape trước rồi mới thêm `<br>`); tên thật không có trong HTML; lỗi form hiện lại trang với mã 400 và form đang mở.
 
 ## Thêm vào giỏ hàng: `sp_cart_add`
 
@@ -153,7 +153,7 @@ Không so số lượng với tồn kho chính xác (chỉ chặn khi hết hàn
 
 `r_customer` chỉ có `EXECUTE sp_cart_add`, không đọc/ghi thẳng `orders_cart`, `orders_cartitem`. Django: `orders.cart_services.add_to_cart(request, book_id, quantity)` lấy user từ phiên (không nhận `user_id` từ form); `book_id` sai kiểu → `BOOK_NOT_FOUND` không xuống CSDL. `next` qua `url_has_allowed_host_and_scheme`, link ngoài site → về trang chi tiết sách.
 
-Bảo mật đã kiểm tra (test `orders/tests/test_cart_add.py`, `db_check_grants` + chạy thật trong sandbox): open redirect (`https://evil.example`, `//evil.example`, `javascript:`) bị chặn; thiếu CSRF → 403; GET → 405; giá gửi kèm bị bỏ qua; `app_customer` INSERT/UPDATE/SELECT thẳng `orders_cartitem` → 1142; gọi thủ tục bằng id quản trị → `NOT_CUSTOMER`; 3 lần thêm 2 cuốn cùng lúc → 2, 4, `CART_LIMIT` và chỉ một giỏ.
+Bảo mật đã kiểm tra (`db_check_grants` + chạy thật trong sandbox): open redirect (`https://evil.example`, `//evil.example`, `javascript:`) bị chặn; thiếu CSRF → 403; GET → 405; giá gửi kèm bị bỏ qua; `app_customer` INSERT/UPDATE/SELECT thẳng `orders_cartitem` → 1142; gọi thủ tục bằng id quản trị → `NOT_CUSTOMER`; 3 lần thêm 2 cuốn cùng lúc → 2, 4, `CART_LIMIT` và chỉ một giỏ.
 
 ## Trang giỏ hàng: `sp_cart_list`, `sp_cart_set_quantity`, `sp_cart_remove`
 
@@ -184,7 +184,7 @@ Sách không có trong giỏ luôn trả `NOT_IN_CART`, dù sách có tồn tạ
 
 `r_customer` chỉ có `EXECUTE`. Django: `orders.cart_services.get_cart(request)`, `set_cart_quantity(request, book_id, quantity)`, `remove_from_cart(request, book_id)` lấy user từ phiên; id/số lượng sai kiểu bị chặn trước khi xuống CSDL; đổi số lượng và gỡ chung giới hạn 60 lần/60 giây (`CART_UPDATE_RATE_*`). Các form trên trang giỏ luôn quay về `/orders/cart/`, không nhận `next`.
 
-Bảo mật đã kiểm tra (test `orders/tests/test_cart_page.py`, `db_check_grants` tổng 39 + chạy thật trong sandbox): `user_id`, giá, `next` gửi kèm bị bỏ qua; thiếu CSRF → 403; GET các URL ghi → 405; `app_customer` SELECT/UPDATE/DELETE thẳng `orders_cartitem` → 1142; gọi 3 thủ tục bằng id quản trị → `NOT_CUSTOMER`; 5 vòng chạy đồng thời đổi số lượng, gỡ và thêm vào giỏ cùng lúc → không lỗi lạ, một giỏ, số lượng luôn 1–5.
+Bảo mật đã kiểm tra (`db_check_grants` tổng 39 + chạy thật trong sandbox): `user_id`, giá, `next` gửi kèm bị bỏ qua; thiếu CSRF → 403; GET các URL ghi → 405; `app_customer` SELECT/UPDATE/DELETE thẳng `orders_cartitem` → 1142; gọi 3 thủ tục bằng id quản trị → `NOT_CUSTOMER`; 5 vòng chạy đồng thời đổi số lượng, gỡ và thêm vào giỏ cùng lúc → không lỗi lạ, một giỏ, số lượng luôn 1–5.
 
 ## Đặt đơn: `sp_place_order` và `orders.services.place_order`
 
@@ -256,4 +256,4 @@ Kho bị trừ ngay khi tạo đơn, nên **hủy đơn = cộng lại đúng s�
 - Khách hủy làm khóa: thủ tục trả `p_account_locked = 1` → Django ghi `order_hold_abuse` (`detail.via = "cancel"`, `locked_until`), xóa mọi phiên (`end_user_sessions`), đăng xuất, về trang đăng nhập kèm câu báo giờ mở khóa. Đơn hết hạn làm khóa: `sp_order_expire_one` tự ghi `order_hold_abuse` (`ip_address = 'system'`, `detail.via = "expired"`); khách bị đăng xuất ở request kế tiếp (`InactiveAccountSessionMiddleware`, log `logout` `account_auto_locked`).
 - Đang khóa: đăng nhập **đúng** mật khẩu mới thấy câu báo khóa (`LoginForm.confirm_login_allowed`), sai mật khẩu vẫn báo sai như thường; `sp_place_order` → `ACCOUNT_LOCKED`.
 - Admin thấy trạng thái **"Khóa tự động (giữ kho)"** (bộ lọc `khoa-tu-dong`) và **mở khóa sớm được** bằng nút Mở khóa như thường (chốt b – khi bắt nhầm khách thật): `sp_staff_account_unlock` đặt `auto_locked_until = lúc đó` (không NULL) để chỉ đếm đơn bỏ sau lần mở khóa, ghi `core_auditlog` kèm lý do.
-- Kiểm tra trên CSDL thật (sandbox): đơn giữ đúng 300 giây; hủy đơn 1, 2 → không khóa, đơn 3 → khóa 24 giờ; đặt đơn khi khóa → `ACCOUNT_LOCKED`; đăng nhập đúng mật khẩu → câu báo khóa; phiên đang mở → bị đăng xuất; admin mở khóa → đăng nhập được, hủy thêm 1 đơn không bị khóa lại; `p_max_items` nhỏ hơn số cuốn → `ORDER_TOO_LARGE`; `app_auth` tự gỡ khóa → 1644; đường hết hạn (Event thật) → khóa + log `order_hold_abuse` ip `system`. Test: `orders/tests/test_hold_abuse.py`.
+- Kiểm tra trên CSDL thật (sandbox): đơn giữ đúng 300 giây; hủy đơn 1, 2 → không khóa, đơn 3 → khóa 24 giờ; đặt đơn khi khóa → `ACCOUNT_LOCKED`; đăng nhập đúng mật khẩu → câu báo khóa; phiên đang mở → bị đăng xuất; admin mở khóa → đăng nhập được, hủy thêm 1 đơn không bị khóa lại; `p_max_items` nhỏ hơn số cuốn → `ORDER_TOO_LARGE`; `app_auth` tự gỡ khóa → 1644; đường hết hạn (Event thật) → khóa + log `order_hold_abuse` ip `system`.

@@ -187,96 +187,6 @@ Nhóm KHÔNG dùng trang /admin/ mặc định của Django cho bảng nghiệp 
 **hàm `login_ip_blocked` | backend/accounts/services.py | Claude Opus 5.5**  
 #546 – IP đã đăng nhập sai quá ngưỡng (gộp mọi tài khoản) trong cửa sổ gần nhất thì chặn: đếm bằng sp_login_ip_failures trên bảng nhật ký.
 
-### `backend/accounts/tests/test_admin_password_command.py`
-
-**class `AdminPasswordCommandTests` | backend/accounts/tests/test_admin_password_command.py | Claude Opus 5.5**  
-#093 – Test lệnh đổi mật khẩu admin: chỉ nhân viên, quy tắc mật khẩu, đăng xuất phiên, log, thư báo, chặn kết nối web.
-
-### `backend/accounts/tests/test_login_username_only.py`
-
-**class `UsernameOnlyLoginTests` | backend/accounts/tests/test_login_username_only.py | Claude Opus 5.5**  
-#548 – Test T3.2: đăng nhập/xác thực lại chỉ nhận tên đăng nhập, email đúng + mật khẩu đúng vẫn bị từ chối như sai; thư quên mật khẩu kèm tên đăng nhập. Đã viết lại bởi Claude Opus 5.5 khi bỏ ô tên đăng nhập ở xác thực lại (T2.2).
-
-**class `LoginIpGuardTests` | backend/accounts/tests/test_login_username_only.py | Claude Opus 5.5**  
-#549 – Test T3.2: IP đăng nhập sai quá ngưỡng bị 429 trước khi kiểm mật khẩu (không authenticate, không thêm login_failed), có log rate_limited.
-
-### `backend/accounts/tests/test_password_change.py`
-
-**class `PasswordChangeTests` | backend/accounts/tests/test_password_change.py | Claude Opus 5.5**  
-#063 – Test đổi mật khẩu: mật khẩu cũ, đăng xuất thiết bị khác, sai nhiều lần, chặn nhân viên. Đã viết lại bởi Claude Opus 5.5 khi thêm luật một tài khoản một phiên.
-
-### `backend/accounts/tests/test_password_history.py`
-
-**class `PasswordHistoryTests` | backend/accounts/tests/test_password_history.py | Claude Opus 5.5**  
-#090 – Test chặn dùng lại 5 mật khẩu gần nhất, tính cả mật khẩu hiện tại, qua validator và trang đổi mật khẩu.
-
-### `backend/accounts/tests/test_password_max_length.py`
-
-**class `MaximumLengthValidatorTests` | backend/accounts/tests/test_password_max_length.py | Claude Opus 5.5**  
-#467 – Test giới hạn 64 ký tự: validator, mọi form có ô mật khẩu, quá dài thì không gọi authenticate hay validator (không băm). Đã viết lại bởi Claude Opus 5.5 khi bỏ ô tên đăng nhập ở xác thực lại (T2.2).
-
-### `backend/accounts/tests/test_password_reset.py`
-
-**class `PasswordResetTests` | backend/accounts/tests/test_password_reset.py | Claude Opus 5.5**  
-#056 – Test luồng quên mật khẩu: gửi link, đặt lại, link hết hạn, chặn nhân viên.
-
-**class `ResetLinkLoggingTests` | backend/accounts/tests/test_password_reset.py | Claude Opus 5.5**  
-#521 – Test tái hiện lỗi lộ mã đặt lại mật khẩu trong nhật ký: link đúng không ghi invalid_input, không đường dẫn log nào chứa mã.
-
-### `backend/accounts/tests/test_profile.py`
-
-**class `CustomerProfileTests` | backend/accounts/tests/test_profile.py | Claude Opus 5.5**  
-#045 – Test trang thông tin của khách: hiện email, chặn nhân viên, không lưu cache.
-
-### `backend/accounts/tests/test_profile_update.py`
-
-**class `ProfileUpdateTests` | backend/accounts/tests/test_profile_update.py | Claude Opus 5.5**  
-#083 – Test xác thực lại của khách và cập nhật họ, tên, SĐT mã hóa. Đã viết lại bởi Claude Opus 5.5 khi bỏ đăng nhập bằng email (T3.2).
-
-### `backend/accounts/tests/test_reauth_password_only.py`
-
-**class `PasswordOnlyReauthTests` | backend/accounts/tests/test_reauth_password_only.py | Claude Opus 5.5**  
-#554 – Test T2.2: 3 form xác thực lại chỉ còn ô mật khẩu, tên lấy từ phiên (gửi kèm username của người khác bị bỏ qua), trang hiện tên dạng chữ và không có ô username gửi lên server.
-
-### `backend/accounts/tests/test_signup.py`
-
-**class `SignupTests` | backend/accounts/tests/test_signup.py | Claude Opus 5.5**  
-#431 – Test đăng ký bắt đầu bằng email: chống chiếm tài khoản trước, phiên, link, giới hạn. Đã viết lại bởi Claude Opus 5.5 khi bỏ đăng nhập bằng email (T3.2).
-
-### `backend/accounts/tests/test_signup_captcha.py`
-
-**class `SignupCaptchaTests` | backend/accounts/tests/test_signup_captcha.py | Claude Opus 5.5**  
-#444 – Test trang đăng ký có Turnstile: CSP riêng trang, thiếu token, Cloudflare lỗi, vẫn giữ giới hạn tần suất.
-
-### `backend/accounts/tests/test_signup_token.py`
-
-**class `SignupTokenTests` | backend/accounts/tests/test_signup_token.py | Claude Opus 5.5**  
-#430 – Test mã link đăng ký: hợp lệ, hết hạn, bị sửa, ký sai mục đích, sai dạng.
-
-### `backend/accounts/tests/test_single_session.py`
-
-**class `SingleSessionTests` | backend/accounts/tests/test_single_session.py | Claude Opus 5.5**  
-#588 – Test một tài khoản một phiên: đăng nhập mới đẩy phiên cũ ra (phiên cũ thấy thông báo, không lộ IP), ghi log, gửi thư kèm IP cho chủ tài khoản; phiên người khác và phiên admin đã quá 1 giờ không tính.
-
-### `backend/accounts/tests/test_two_factor.py`
-
-**class `TwoFactorServiceTests` | backend/accounts/tests/test_two_factor.py | Claude Opus 5.5**  
-#509 – Test service TOTP: mã đúng/sai, lệch giờ, không dùng lại mã, chuỗi bí mật mã hóa gắn user, mã dự phòng một lần.
-
-**class `TwoFactorLoginTests` | backend/accounts/tests/test_two_factor.py | Claude Opus 5.5**  
-#510 – Test đăng nhập 2 bước: đúng mật khẩu chưa đăng nhập, mã đúng mới vào, sai 5 lần hủy lượt, hết hạn, mã dự phòng, admin bắt buộc.
-
-**class `TwoFactorSetupTests` | backend/accounts/tests/test_two_factor.py | Claude Opus 5.5**  
-#511 – Test bật/tắt 2 bước của khách: cần xác thực lại, QR không cache, mã sai không bật, mã dự phòng hiện một lần, thư báo.
-
-**class `AdminCommandTests` | backend/accounts/tests/test_two_factor.py | Claude Opus 5.5**  
-#512 – Test lệnh tao_admin/dat_lai_2fa_admin: bắt cài 2 bước ngay, chỉ một admin, sai mã thì không tạo gì.
-
-### `backend/accounts/tests/two_factor_helpers.py`
-
-**hàm `enroll` | backend/accounts/tests/two_factor_helpers.py | Claude Opus 5.5**  
-#508 – Hàm hỗ trợ test: gắn sẵn thiết bị 2 bước đã xác nhận, nhập mã 6 số ở bước 2.
-
 ### `backend/accounts/tokens.py`
 
 **class `SignupTokenResult` | backend/accounts/tokens.py | Claude Opus 5.5**  
@@ -404,7 +314,7 @@ Cấu hình CHỈ dùng cho lệnh cần quyền tạo/sửa bảng.
 
 Đổi tài khoản của cả 2 kết nối sang bookstore_migrate. Mật khẩu lấy từ biến môi trường DB_MIGRATE_PASSWORD hoặc file database/.env.db (không nằm trong .env, nên web lúc chạy không biết mật khẩu này).
 
-python manage.py migrate --settings=bookstore.settings.migrate python manage.py createsuperuser --settings=bookstore.settings.migrate python manage.py test --settings=bookstore.settings.migrate
+python manage.py migrate --settings=bookstore.settings.migrate python manage.py createsuperuser --settings=bookstore.settings.migrate
 
 Không bao giờ chạy runserver/gunicorn bằng file này.
 
@@ -594,71 +504,6 @@ Bảng nghiệp vụ truy cập 100% gián tiếp: model ở đây chỉ để �
 
 **hàm `delete_category` | backend/catalog/staff_services.py | Claude Opus 5.5**  
 #114 – Xóa thể loại bằng sp_category_delete.
-
-### `backend/catalog/tests/test_book_detail.py`
-
-**class `BookDetailViewTests` | backend/catalog/tests/test_book_detail.py | Claude Opus 5.5**  
-#223 – Test trang chi tiết sách và gửi đánh giá: 404 sách ẩn, form theo loại người xem, CSRF, chỉ POST, escape nội dung. Đã viết lại bởi Claude Opus 5.5 khi chỉ cho khách đã nhận sách đánh giá.
-
-**class `ReviewPurchasedOnlyTests` | backend/catalog/tests/test_book_detail.py | Claude Opus 5.5**  
-#518 – Test chỉ khách đã nhận sách mới thấy form và gửi được đánh giá; gửi lén bị chặn ở CSDL thì báo lỗi và ghi log.
-
-### `backend/catalog/tests/test_covers.py`
-
-**class `SanitizeCoverTests` | backend/catalog/tests/test_covers.py | Claude Opus 5.5**  
-#152 – Test kiểm tra ảnh bìa: nhận ảnh thật, chặn file giả, ảnh bom, file quá lớn, xóa metadata và nội dung cài kèm.
-
-**class `CoverStorageTests` | backend/catalog/tests/test_covers.py | Claude Opus 5.5**  
-#153 – Test lưu và xóa file ảnh bìa: tên UUID trong media/covers, không xóa được file ngoài thư mục.
-
-**class `BookCoverFlowTests` | backend/catalog/tests/test_covers.py | Claude Opus 5.5**  
-#154 – Test ảnh bìa trong luồng thêm/sửa/xóa sách: dọn file khi CSDL báo lỗi, xóa ảnh cũ khi thay hoặc bỏ.
-
-### `backend/catalog/tests/test_home.py`
-
-**class `HomePageTests` | backend/catalog/tests/test_home.py | Claude Opus 5.5**  
-#196 – Test trang chủ: hiển thị sách thật qua service, lọc thể loại, tìm kiếm, đầu vào độc hại, không script inline.
-
-**class `HomePaginationTests` | backend/catalog/tests/test_home.py | Claude Opus 5.5**  
-#408 – Test phân trang tủ sách: 12 cuốn mỗi trang, trang sai về trang hợp lệ, link giữ từ khóa và thể loại, dấu ba chấm, ô nhập số trang; danh sách số trang hiện ra.
-
-### `backend/catalog/tests/test_public_catalog.py`
-
-**class `PublicCatalogServiceTests` | backend/catalog/tests/test_public_catalog.py | Claude Opus 5.5**  
-#197 – Test service danh mục cho khách: gọi đúng thủ tục bằng kết nối app_customer, tham số truyền riêng, đổi dòng thành BookCard.
-
-**class `PublicBookDetailServiceTests` | backend/catalog/tests/test_public_catalog.py | Claude Opus 5.5**  
-#224 – Test lấy một sách cho trang chi tiết: id sai không xuống CSDL, sách ẩn trả None, có tên thể loại.
-
-### `backend/catalog/tests/test_reviews.py`
-
-**class `ReviewInputTests` | backend/catalog/tests/test_reviews.py | Claude Opus 5.5**  
-#209 – Test chuẩn hóa nội dung đánh giá, che username và form đánh giá. Đã viết lại bởi Claude Opus 5.5 khi bỏ hàm che username không còn dùng.
-
-**class `SaveReviewTests` | backend/catalog/tests/test_reviews.py | Claude Opus 5.5**  
-#210 – Test gửi đánh giá bằng cursor giả: user lấy từ phiên, chặn nhân viên, giới hạn tần suất, đổi lỗi SIGNAL.
-
-### `backend/catalog/tests/test_staff_books.py`
-
-**class `BookFieldTests` | backend/catalog/tests/test_staff_books.py | Claude Opus 5.5**  
-#143 – Test chuẩn hóa ISBN, kiểm tra chữ số kiểm tra và các giới hạn thông tin sách.
-
-**class `BookProcedureTests` | backend/catalog/tests/test_staff_books.py | Claude Opus 5.5**  
-#144 – Test gọi sáu thủ tục sách bằng cursor giả qua kết nối staff, đổi lỗi SIGNAL thành BookError.
-
-**class `StaffBookReadTests` | backend/catalog/tests/test_staff_books.py | Claude Opus 5.5**  
-#145 – Test model sách đọc qua kết nối staff, lọc theo thể loại/tác giả/tên và đường dẫn ảnh bìa.
-
-### `backend/catalog/tests/test_staff_categories.py`
-
-**class `SlugAndNameTests` | backend/catalog/tests/test_staff_categories.py | Claude Opus 5.5**  
-#117 – Test tạo slug và chuẩn hóa tên thể loại tiếng Việt.
-
-**class `CategoryProcedureTests` | backend/catalog/tests/test_staff_categories.py | Claude Opus 5.5**  
-#118 – Test gọi thủ tục thể loại bằng cursor giả qua kết nối staff, đổi lỗi SIGNAL.
-
-**class `CategoryListTests` | backend/catalog/tests/test_staff_categories.py | Claude Opus 5.5**  
-#119 – Test đọc danh sách thể loại qua sp_category_list và lệnh kiểm tra quyền từ chối settings.migrate.
 
 ### `backend/catalog/views.py`
 
@@ -916,80 +761,6 @@ Tên, host, mật khẩu đi qua tham số của MySQLdb (được escape), khô
 
 Làm tròn tới 0,5. Ví dụ 4.3 → 4,5 sao → [star × 4, star-half].
 
-### `backend/core/tests/session_helpers.py`
-
-**hàm `open_extra_session` | backend/core/tests/session_helpers.py | Claude Opus 5.5**  
-#589 – Test: tạo thẳng một phiên thứ hai cho người dùng (không qua login, nên không bị luật một phiên đẩy ra) để thử các hàm xóa phiên.
-
-### `backend/core/tests/test_account_router.py`
-
-**class `AccountWriteRouterTests` | backend/core/tests/test_account_router.py | Claude Opus 5.5**  
-#460 – Test router ghi tài khoản: ghi User đi qua "auth", đọc vẫn "default", bảng khác không đổi kết nối.
-
-### `backend/core/tests/test_backup.py`
-
-**class `BackupCryptoTests` | backend/core/tests/test_backup.py | Claude Opus 5.5**  
-#577 – Test mã hóa bản sao lưu: giải mã đúng khi đúng khóa; sai khóa, sửa 1 byte, cắt cụt, sai mã nhận dạng đều bị từ chối và không để lại dữ liệu dùng được.
-
-**class `OpenBackupTests` | backend/core/tests/test_backup.py | Claude Opus 5.5**  
-#578 – Test mở gói sao lưu: SHA-256 đi kèm phải khớp, SQL phải khớp manifest, thành phần lạ (../, đường dẫn tuyệt đối, tên ảnh không phải UUID) bị từ chối.
-
-**class `BackupHelpersTests` | backend/core/tests/test_backup.py | Claude Opus 5.5**  
-#579 – Test giữ lại 1 năm theo tên file, so số dòng, và lệnh gọi mysqldump: mật khẩu chỉ đi qua stdin, không nằm trong tham số, tiền tố docker được giữ nguyên.
-
-**class `BackupCommandTests` | backend/core/tests/test_backup.py | Claude Opus 5.5**  
-#580 – Test lệnh quản trị: xuất .sql và khôi phục đều hủy khi gõ xác nhận sai (không giải mã, không đụng CSDL); sao lưu lỗi ghi backup_failed mức nghiêm trọng.
-
-**class `SessionAndLogTests` | backend/core/tests/test_backup.py | Claude Opus 5.5**  
-#582 – Test bản sao lưu bỏ dữ liệu bảng phiên (chỉ lấy cấu trúc, manifest ghi 0 dòng) và kèm logs/security.log*; khôi phục chép log ra thư mục riêng, không ghi đè log đang chạy.
-
-### `backend/core/tests/test_captcha.py`
-
-**class `VerifyCaptchaTests` | backend/core/tests/test_captcha.py | Claude Opus 5.5**  
-#442 – Test xác minh Turnstile với Siteverify giả: đạt, thiếu, bị từ chối, dùng lại, sai hostname/action, timeout.
-
-**class `TurnstileCheckTests` | backend/core/tests/test_captcha.py | Claude Opus 5.5**  
-#443 – Test cảnh báo khi chạy web với Turnstile tắt hoặc dùng key thử.
-
-### `backend/core/tests/test_client_ip.py`
-
-**class `ClientIpTests` | backend/core/tests/test_client_ip.py | Claude Opus 5.5**  
-#462 – Test đọc IP thật: chỉ tin X-Real-IP khi đến từ proxy tin cậy, header giả hoặc sai định dạng bị bỏ qua.
-
-**class `LockoutBehindProxyTests` | backend/core/tests/test_client_ip.py | Claude Opus 5.5**  
-#463 – Tái hiện phát hiện số 12: sau Nginx kẻ tấn công khóa đăng nhập của admin; sau khi sửa chỉ IP kẻ tấn công bị khóa, log ghi IP thật. Đã viết lại bởi Claude Opus 5.5 khi thêm xác thực 2 bước.
-
-### `backend/core/tests/test_crypto.py`
-
-**class `FieldCryptoTests` | backend/core/tests/test_crypto.py | Claude Opus 5.5**  
-#082 – Test mã hóa AES-GCM: giải mã đúng, nonce ngẫu nhiên, chặn sửa dữ liệu, sai khóa, sai ngữ cảnh.
-
-### `backend/core/tests/test_inactive_session.py`
-
-**class `LockedAccountSessionTests` | backend/core/tests/test_inactive_session.py | Claude Opus 5.5**  
-#525 – Test tái hiện lỗi phiên của tài khoản bị khóa sống lại khi mở khóa, và test hàm xóa mọi phiên của một người dùng. Đã viết lại bởi Claude Opus 5.5 khi thêm luật một tài khoản một phiên.
-
-### `backend/core/tests/test_lockout_router.py`
-
-**class `LockoutRouterTests` | backend/core/tests/test_lockout_router.py | Claude Opus 5.5**  
-#530 – Test bảng django-axes đi qua kết nối "auth" và quyền gọi sp_payment_simulate đi theo cờ PAYMENT_SIMULATION.
-
-### `backend/core/tests/test_security_log.py`
-
-**class `RedactPathTests` | backend/core/tests/test_security_log.py | Claude Opus 5.5**  
-#522 – Test che mã bí mật trong đường dẫn của nhật ký (file log và core_securityevent), kể cả khi view quên truyền path.
-
-### `backend/core/tests/test_session_store.py`
-
-**class `HashedSessionStoreTests` | backend/core/tests/test_session_store.py | Claude Opus 5.5**  
-#453 – Test bộ lưu phiên: bảng chỉ có mã băm cookie, chép session_data sang dòng khác bị từ chối, xóa/kiểm tra tồn tại theo mã băm.
-
-**class `SessionRouterTests` | backend/core/tests/test_session_store.py | Claude Opus 5.5**  
-#454 – Test router: bảng phiên đi theo SESSION_DB_ALIAS, bảng khác không bị đổi kết nối.
-
-**class `StaffSessionLimitTests` | backend/core/tests/test_session_store.py | Claude Opus 5.5**  
-#455 – Test giới hạn 1 giờ cho phiên nhân viên: quá giờ thì đăng xuất kèm log lý do, khách không bị giới hạn. Đã viết lại bởi Claude Opus 5.5 khi thêm xác thực 2 bước.
-
 ### `backend/core/validators.py`
 
 **hàm `parse_positive_int` | backend/core/validators.py | chưa đánh dấu**  
@@ -1239,83 +1010,6 @@ with connection.cursor() as cur: cur.callproc("sp_ten_thu_tuc", [tham_so_1, tham
 **hàm `update_staff_profile` | backend/dashboard/services.py | Claude Opus 5.5**  
 #095 – Lưu họ, tên, SĐT của nhân viên bằng kết nối staff, chỉ ghi cột thay đổi, log tên cột.
 
-### `backend/dashboard/tests/test_accounts.py`
-
-**class `MaskingTests` | backend/dashboard/tests/test_accounts.py | Claude Opus 5.5**  
-#313 – Test che email/SĐT và nhãn trạng thái tài khoản.
-
-**class `AccountServiceTests` | backend/dashboard/tests/test_accounts.py | Claude Opus 5.5**  
-#314 – Test service tài khoản bằng cursor giả: tham số đúng thứ tự, ngưỡng axes từ settings, giải mã SĐT đúng ngữ cảnh, chặn đầu vào sai, đổi lỗi SIGNAL. Đã viết lại bởi Claude Opus 5.5 khi khóa tài khoản đăng xuất mọi phiên.
-
-**class `AccountViewTests` | backend/dashboard/tests/test_accounts.py | Claude Opus 5.5**  
-#315 – Test trang quản lý tài khoản: chỉ admin, email/SĐT che mặc định, bản đầy đủ cần xác thực lại và ghi log, khóa/mở khóa luôn đòi nhập mật khẩu dù vừa xác thực, CSRF. Đã viết lại bởi Claude Opus 5.5 khi khóa tài khoản đăng xuất mọi phiên.
-
-### `backend/dashboard/tests/test_catalog_views.py`
-
-**class `CatalogViewTestBase` | backend/dashboard/tests/test_catalog_views.py | Claude Opus 5.5**  
-#182 – Khung test trang kho sách: tài khoản admin, giả lập service, đánh dấu đã xác thực lại.
-
-**class `CatalogAccessTests` | backend/dashboard/tests/test_catalog_views.py | Claude Opus 5.5**  
-#183 – Test phân quyền trang kho sách: ẩn danh phải đăng nhập, khách bị 403, POST thiếu CSRF bị chặn, GET không đổi dữ liệu.
-
-**class `BookListViewTests` | backend/dashboard/tests/test_catalog_views.py | Claude Opus 5.5**  
-#184 – Test trang danh sách sách: truyền bộ lọc, bỏ qua giá trị lạ, nhãn tồn kho, escape dữ liệu.
-
-**class `BookFormViewTests` | backend/dashboard/tests/test_catalog_views.py | Claude Opus 5.5**  
-#185 – Test thêm và sửa sách: gửi dữ liệu sạch, ảnh, gắn lỗi service vào đúng ô, 404 khi không có sách.
-
-**class `BookStockAndStatusTests` | backend/dashboard/tests/test_catalog_views.py | Claude Opus 5.5**  
-#186 – Test nhập kho, giảm kho, ẩn hiện: chỉ POST, kiểm tra số lượng, trạng thái rõ ràng, báo lỗi service.
-
-**class `DeleteFlowTests` | backend/dashboard/tests/test_catalog_views.py | Claude Opus 5.5**  
-#187 – Test xóa sách và xóa thể loại: bắt buộc xác thực lại, có trang xác nhận, chặn khi sách đang hiện hoặc thể loại còn sách.
-
-**class `CategoryViewTests` | backend/dashboard/tests/test_catalog_views.py | Claude Opus 5.5**  
-#188 – Test trang thể loại: thêm, báo trùng tên đúng ô, đổi tên.
-
-### `backend/dashboard/tests/test_logs.py`
-
-**class `LogRowTests` | backend/dashboard/tests/test_logs.py | Claude Opus 5.5**  
-#344 – Test dữ liệu nhật ký: nhãn tiếng Việt, danh sách thay đổi cũ → mới, nguồn, đọc JSON lỗi không làm hỏng trang.
-
-**class `LogServiceTests` | backend/dashboard/tests/test_logs.py | Claude Opus 5.5**  
-#345 – Test service đọc nhật ký bằng cursor giả: tham số đúng thứ tự, thời gian đổi về UTC, phân trang có trần, đổi lỗi SIGNAL, lỗi quyền để nguyên.
-
-**class `LogFilterFormTests` | backend/dashboard/tests/test_logs.py | Claude Opus 5.5**  
-#346 – Test bộ lọc nhật ký: loại/mức độ chỉ nhận giá trị cố định, ngày theo giờ Việt Nam đổi thành khoảng có múi giờ, chặn khoảng ngược và quá 400 ngày.
-
-**class `LogViewTests` | backend/dashboard/tests/test_logs.py | Claude Opus 5.5**  
-#347 – Test trang nhật ký: chỉ admin, bắt buộc xác thực lại, mỗi lần xem ghi log, lọc chuyển đúng xuống service, bộ lọc sai không gọi CSDL.
-
-**class `NewSecurityEventTests` | backend/dashboard/tests/test_logs.py | Claude Opus 5.5**  
-#348 – Test 4 log bổ sung: CSRF, MySQL từ chối quyền (middleware), nghi IDOR khi mở đơn người khác, mã đơn rác không ghi.
-
-### `backend/dashboard/tests/test_orders.py`
-
-**class `OrderAdminServiceTests` | backend/dashboard/tests/test_orders.py | Claude Opus 5.5**  
-#390 – Test service quản lý đơn bằng cursor giả: bộ lọc/mã đơn/tên bước sai không xuống CSDL, gọi đúng thủ tục từng bước qua kết nối staff, giải mã thông tin giao hàng, đổi lỗi SIGNAL, nút bước tiếp theo theo trạng thái.
-
-**class `OrderAdminViewTests` | backend/dashboard/tests/test_orders.py | Claude Opus 5.5**  
-#391 – Test view quản lý đơn: chỉ nhân viên, danh sách không có thông tin giao hàng, chi tiết cần xác thực lại và ghi log, nút chuyển bước chỉ POST + CSRF, sai bước báo lỗi, mã không có trả 404, chỉ quay lại trang trong mục đơn hàng.
-
-### `backend/dashboard/tests/test_overview.py`
-
-**class `OverviewServiceTests` | backend/dashboard/tests/test_overview.py | Claude Opus 5.5**  
-#402 – Test service tổng quan: mốc ngày/7 ngày/tháng theo giờ Việt Nam đổi về UTC, gọi đúng 3 thủ tục qua kết nối staff với ngưỡng sắp hết từ settings, đọc nhiều bộ kết quả, đổi lỗi SIGNAL.
-
-**class `OverviewViewTests` | backend/dashboard/tests/test_overview.py | Claude Opus 5.5**  
-#403 – Test trang Tổng quan: chỉ nhân viên, hiện các nhóm số liệu và link lọc sẵn, thẻ nghiêm trọng tô đỏ khi có sự kiện, không lưu cache, lỗi nghiệp vụ hiện thông báo. Đã viết lại bởi Claude Opus 5.5 khi bỏ thuộc tính không dùng.
-
-### `backend/dashboard/tests/test_profile.py`
-
-**class `StaffProfileTests` | backend/dashboard/tests/test_profile.py | Claude Opus 5.5**  
-#046 – Test trang thông tin nhân viên: giấu email, hiện sau xác thực lại, ghi log. Đã viết lại bởi Claude Opus 5.5 khi bỏ ô tên đăng nhập ở xác thực lại (T2.2).
-
-### `backend/dashboard/tests/test_profile_update.py`
-
-**class `StaffProfileUpdateTests` | backend/dashboard/tests/test_profile_update.py | Claude Opus 5.5**  
-#100 – Test nhân viên cập nhật họ, tên, SĐT: xác thực lại, không lộ SĐT cũ, để trống giữ số, chặn mass assignment.
-
 ### `backend/dashboard/views.py`
 
 **hàm `index` | backend/dashboard/views.py | Claude Opus 5.5**  
@@ -1435,65 +1129,6 @@ Bảng nghiệp vụ truy cập 100% gián tiếp: model ở đây chỉ để �
 **hàm `list_my_orders` | backend/orders/services.py | Claude Opus 5.5**  
 #366 – Đọc một trang đơn của chính khách theo nhóm Đang xử lý/Lịch sử bằng sp_order_list_mine; nhóm sai bị chặn trước khi xuống CSDL, trả tổng số và danh sách.
 
-### `backend/orders/tests/test_cart_add.py`
-
-**class `AddToCartServiceTests` | backend/orders/tests/test_cart_add.py | Claude Opus 5.5**  
-#236 – Test service thêm vào giỏ bằng cursor giả: user lấy từ phiên, số lượng 1–5, chặn nhân viên, giới hạn tần suất, đổi lỗi SIGNAL.
-
-**class `CartAddViewTests` | backend/orders/tests/test_cart_add.py | Claude Opus 5.5**  
-#237 – Test view thêm vào giỏ: chỉ POST, CSRF, ẩn danh đi đăng nhập, nhân viên bị từ chối, chặn open redirect, ở lại trang đang xem.
-
-### `backend/orders/tests/test_cart_page.py`
-
-**class `CartDataTests` | backend/orders/tests/test_cart_page.py | Claude Opus 5.5**  
-#256 – Test dữ liệu giỏ: tạm tính chỉ tính sách còn bán, nút tăng/giảm khóa đúng lúc, nhãn ngừng bán/hết hàng.
-
-**class `CartPageServiceTests` | backend/orders/tests/test_cart_page.py | Claude Opus 5.5**  
-#257 – Test service trang giỏ bằng cursor giả: user lấy từ phiên, id/số lượng kiểm tra trước khi xuống CSDL, giới hạn tần suất, đổi lỗi SIGNAL.
-
-**class `CartPageViewTests` | backend/orders/tests/test_cart_page.py | Claude Opus 5.5**  
-#258 – Test view trang giỏ: hiển thị dòng, nút khóa, không cache; form chỉ POST + CSRF, ẩn danh đi đăng nhập, nhân viên bị từ chối, luôn quay về giỏ.
-
-### `backend/orders/tests/test_checkout.py`
-
-**class `CheckoutFormTests` | backend/orders/tests/test_checkout.py | Claude Opus 5.5**  
-#278 – Test form giao hàng: chuẩn hóa SĐT, chặn tên có thẻ HTML/ký tự lạ, địa chỉ quá ngắn, bỏ ký tự vô hình.
-
-**class `GetOrderServiceTests` | backend/orders/tests/test_checkout.py | Claude Opus 5.5**  
-#279 – Test get_order bằng cursor giả: mã đơn sai mẫu không xuống CSDL, giải mã đúng ngữ cảnh, đơn người khác báo không tìm thấy, hạn thanh toán.
-
-**class `CheckoutViewTests` | backend/orders/tests/test_checkout.py | Claude Opus 5.5**  
-#280 – Test view đặt hàng và xem đơn: giỏ phải sạch, mã chống trùng chỉ trong phiên, giá/user_id từ form bị bỏ qua, IDOR trả 404, CSRF, nhân viên bị từ chối.
-
-**class `BuyNowButtonTests` | backend/orders/tests/test_checkout.py | Claude Opus 5.5**  
-#281 – Test nút Đặt hàng ở trang chi tiết sách: thêm vào giỏ rồi chuyển sang giỏ.
-
-### `backend/orders/tests/test_hold_abuse.py`
-
-**class `HoldAbuseLockTests` | backend/orders/tests/test_hold_abuse.py | Claude Opus 5.5**  
-#542 – Test chống giữ kho: hủy đơn làm khóa tài khoản thì đăng xuất mọi phiên và ghi log, đăng nhập/phiên đang mở bị chặn khi đang khóa, đơn quá 20 cuốn bị chặn, trạng thái admin.
-
-### `backend/orders/tests/test_order_cancel.py`
-
-**class `CancelOrderServiceTests` | backend/orders/tests/test_order_cancel.py | Claude Opus 5.5**  
-#291 – Test service hủy đơn bằng cursor giả: mã đơn sai mẫu không xuống CSDL, chặn nhân viên/ẩn danh, giới hạn tần suất, đổi lỗi SIGNAL. Đã viết lại bởi Claude Opus 5.5 khi thủ tục hủy trả cờ khóa vì giữ kho.
-
-**class `OrderCancelViewTests` | backend/orders/tests/test_order_cancel.py | Claude Opus 5.5**  
-#292 – Test view hủy đơn: chỉ POST + CSRF, đơn người khác/mã sai trả 404, nhân viên/ẩn danh bị chặn, nút hủy hai bước chỉ hiện khi còn chờ thanh toán.
-
-### `backend/orders/tests/test_order_list.py`
-
-**class `ListMyOrdersServiceTests` | backend/orders/tests/test_order_list.py | Claude Opus 5.5**  
-#370 – Test service danh sách đơn của khách bằng cursor giả: nhóm sai không xuống CSDL, chặn nhân viên/ẩn danh, tính offset theo trang, đọc 2 bộ kết quả, đổi lỗi SIGNAL, nhãn quá hạn.
-
-**class `OrderListViewTests` | backend/orders/tests/test_order_list.py | Claude Opus 5.5**  
-#371 – Test trang Đơn hàng của tôi: hai tab, tab sai về Đang xử lý, trang sai về 1, link sang chi tiết, trạng thái rỗng, nhân viên/ẩn danh bị chặn, không lưu cache.
-
-### `backend/orders/tests/test_place_order.py`
-
-**class `PlaceOrderTests` | backend/orders/tests/test_place_order.py | Claude Opus 5.5**  
-#007 – Test place_order bằng cursor giả: user lấy từ phiên, SĐT/địa chỉ được mã hóa theo ngữ cảnh đơn, giới hạn tần suất, đổi lỗi SIGNAL. Đã viết lại bởi Claude Opus 5.5 khi truyền thời gian giữ kho và số cuốn tối đa. Người dùng: TuanThanh.
-
 ### `backend/orders/views.py`
 
 **hàm `cart` | backend/orders/views.py | Claude Opus 5.5**  
@@ -1560,14 +1195,6 @@ Bảng nghiệp vụ truy cập 100% gián tiếp: model ở đây chỉ để �
 
 **hàm `simulate_payment` | backend/payments/services.py | Claude Opus 5.5**  
 #356 – Thanh toán mô phỏng: chỉ khi PAYMENT_SIMULATION bật, user lấy từ phiên, mã đơn sai mẫu không xuống CSDL, giới hạn tần suất rồi gọi sp_payment_simulate, trả mã giao dịch.
-
-### `backend/payments/tests/test_simulate.py`
-
-**class `SimulatePaymentServiceTests` | backend/payments/tests/test_simulate.py | Claude Opus 5.5**  
-#360 – Test service thanh toán mô phỏng bằng cursor giả: tắt cờ thì không xuống CSDL, mã đơn sai mẫu bị chặn, chặn nhân viên/ẩn danh, giới hạn tần suất, đổi lỗi SIGNAL, lấy mã giao dịch từ tham số OUT.
-
-**class `SimulateViewTests` | backend/payments/tests/test_simulate.py | Claude Opus 5.5**  
-#361 – Test view thanh toán mô phỏng: chỉ POST + CSRF, đơn người khác/mã sai trả 404 và ghi idor_attempt, nhân viên/ẩn danh bị chặn, nút chỉ hiện khi bật cờ và đơn còn chờ thanh toán.
 
 ### `backend/payments/views.py`
 
@@ -2924,4 +2551,4 @@ Ai phải duyệt PR khi PR đụng tới file nào (GitHub tự gắn người 
 ### `.github/workflows/ci.yml`
 
 **cả file | .github/workflows/ci.yml | chưa đánh dấu**  
-Chạy tự động trên mỗi Pull Request và mỗi lần main thay đổi. Dựng một MySQL 8.4 tạm, rồi chạy đúng các lệnh mọi người chạy trên máy mình: db_setup → migrate → db_apply → db_check_grants → check → test, và quét lỗi bảo mật trong code. PR nào làm hỏng một bước là thấy dấu X đỏ ngay, trước khi merge vào main.
+Chạy tự động trên mỗi Pull Request và mỗi lần main thay đổi. Dựng một MySQL 8.4 tạm, rồi chạy đúng các lệnh mọi người chạy trên máy mình: db_setup → migrate → db_apply → db_check_grants → check, và quét lỗi bảo mật trong code. PR nào làm hỏng một bước là thấy dấu X đỏ ngay, trước khi merge vào main.

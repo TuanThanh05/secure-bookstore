@@ -41,7 +41,7 @@ Trên web, dòng của khách chỉ còn đổi được `password`, `last_login
   - Đọc vẫn đi `default`. Đọc hay ghi bảng liên quan (ví dụ lịch sử mật khẩu) của một đối tượng `User` vừa lưu qua `auth` cũng quay về `default`.
   - `allow_relation` cho phép nối đối tượng giữa `default` và `auth`.
 - `backend/bookstore/settings/base.py`: kết nối `"auth"` (`DB_AUTH_USER`, `DB_AUTH_PASSWORD`), `AUTH_DB_ALIAS = "auth"`.
-- `backend/bookstore/settings/migrate.py`: `AUTH_DB_ALIAS = "default"`, vì test và các lệnh `createsuperuser`, `doi_mat_khau_admin` chạy bằng tài khoản migrate.
+- `backend/bookstore/settings/migrate.py`: `AUTH_DB_ALIAS = "default"`, vì các lệnh `createsuperuser`, `doi_mat_khau_admin` chạy bằng tài khoản migrate.
 - `accounts/services.complete_signup`: `transaction.atomic(using=settings.AUTH_DB_ALIAS)`, để giao dịch nằm trên đúng kết nối ghi.
 - `dashboard/services.py` vẫn ghi bằng `save(using="staff")`. `using` ghi rõ thì router không đổi kết nối.
 - `db_setup`: role `r_auth`, tài khoản `app_auth` (tối đa 30 kết nối).
@@ -50,7 +50,6 @@ Trên web, dòng của khách chỉ còn đổi được `password`, `last_login
 ## 4. Kiểm tra
 
 Kiểm tra tự động:
-- `core/tests/test_account_router.py`: ghi `User` đi `auth`, đọc đi `default`, bảng khác không đổi, settings migrate giữ `default`.
 - `db_check_grants` (106 kiểm tra, CI chạy trên MySQL thật):
   - `app_customer` tạo tài khoản, sửa `is_active`, đổi mật khẩu → 1142.
   - `app_auth` đọc/ghi `accounts_user` được; xóa tài khoản, đọc `catalog_book`, đọc `django_session`, sửa lịch sử mật khẩu → 1142; gọi thủ tục → 1370.
@@ -82,9 +81,9 @@ Thêm `DB_AUTH_USER=app_auth` và `DB_AUTH_PASSWORD` vào `.env`, rồi chạy l
 
 **Lỗ hổng (báo cáo rà soát T3.3):** django-axes ghi/xóa 3 bảng `axes_accessattempt`, `axes_accessattemptexpiration`, `axes_accesslog` (đếm sai, khóa 15 phút, xóa khi đăng nhập đúng/đặt lại mật khẩu/hết hạn) qua kết nối mặc định, nên `r_customer` có `DELETE` trên các bảng đó. SQL injection ở bất kỳ trang nào của khách xóa được trạng thái khóa của mọi tài khoản, kể cả admin → dò mật khẩu không giới hạn. Không thể chỉ thu hồi `DELETE` vì axes cần nó để chạy.
 
-**Cách sửa (giống #44 tách phiên):** `core.db_routers.LockoutRouter` đưa mọi đọc/ghi của app `axes` sang kết nối `auth` (`app_auth`); axes tự mở transaction theo `router.db_for_write`, nên `select_for_update` vẫn nằm đúng transaction. File quyền thu hồi 3 bảng khỏi `r_customer` (`REVOKE IF EXISTS`, gỡ được quyền trên CSDL đã cài) và cấp cho `r_auth`: `SELECT, INSERT, UPDATE, DELETE` trên `axes_accessattempt`, `axes_accessattemptexpiration`; `SELECT, INSERT, UPDATE` trên `axes_accesslog` (không xóa nhật ký). Admin vẫn thấy "Tạm khóa" vì `sp_staff_account_list` đọc qua definer. Test/`settings.migrate` dùng `AUTH_DB_ALIAS = "default"` nên không đổi gì.
+**Cách sửa (giống #44 tách phiên):** `core.db_routers.LockoutRouter` đưa mọi đọc/ghi của app `axes` sang kết nối `auth` (`app_auth`); axes tự mở transaction theo `router.db_for_write`, nên `select_for_update` vẫn nằm đúng transaction. File quyền thu hồi 3 bảng khỏi `r_customer` (`REVOKE IF EXISTS`, gỡ được quyền trên CSDL đã cài) và cấp cho `r_auth`: `SELECT, INSERT, UPDATE, DELETE` trên `axes_accessattempt`, `axes_accessattemptexpiration`; `SELECT, INSERT, UPDATE` trên `axes_accesslog` (không xóa nhật ký). Admin vẫn thấy "Tạm khóa" vì `sp_staff_account_list` đọc qua definer. `settings.migrate` dùng `AUTH_DB_ALIAS = "default"` nên không đổi gì.
 
-**Kiểm tra:** `db_check_grants` thêm 12 dòng (128 tổng): `app_customer`/`app_staff`/`app_session` đọc/xóa bảng axes → 1142; `app_auth` đọc/xóa/ghi → được phép, xóa `axes_accesslog` → 1142. Chạy `db_check_grants` mới trên quyền cũ: 5/128 SAI (4 dòng axes + thanh toán mô phỏng khi cờ tắt). Sandbox (kết nối thật): 5 lần sai → 429, IP khác vẫn đăng nhập được, đăng nhập đúng xóa bộ đếm của IP đó, admin thấy `temp_locked`; `core/tests/test_lockout_router.py`.
+**Kiểm tra:** `db_check_grants` thêm 12 dòng (128 tổng): `app_customer`/`app_staff`/`app_session` đọc/xóa bảng axes → 1142; `app_auth` đọc/xóa/ghi → được phép, xóa `axes_accesslog` → 1142. Chạy `db_check_grants` mới trên quyền cũ: 5/128 SAI (4 dòng axes + thanh toán mô phỏng khi cờ tắt). Sandbox (kết nối thật): 5 lần sai → 429, IP khác vẫn đăng nhập được, đăng nhập đúng xóa bộ đếm của IP đó, admin thấy `temp_locked`.
 
 **Khi triển khai bản này:** chỉ cần `db_apply` rồi `db_check_grants` (không có biến `.env` mới, không có migration).
 

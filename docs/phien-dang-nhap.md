@@ -52,7 +52,6 @@ Thời hạn 30 phút không thao tác (`SESSION_COOKIE_AGE`) vẫn giữ cho m�
 
 Kiểm tra tự động:
 
-- `core/tests/test_session_store.py`: bảng chỉ có mã băm; dùng mã băm làm cookie bị từ chối; chép `session_data` bị từ chối; giới hạn 1 giờ; khách không bị giới hạn.
 - `db_check_grants` (CI chạy trên MySQL thật):
   - `app_customer` và `app_staff` đọc/sửa/xóa `django_session` → 1142.
   - `app_session` chỉ có bảng phiên: đọc `accounts_user` → 1142; gọi thủ tục → 1370.
@@ -95,5 +94,5 @@ mysql -h 127.0.0.1 -u app_customer -p bookstore -e "SELECT session_key FROM djan
 
 **Lưu ý:** đóng trình duyệt rồi mở lại và đăng nhập trong vòng 30 phút thì phiên cũ (cookie đã mất nhưng dòng trong bảng chưa hết hạn) cũng bị tính là "phiên cũ" → vẫn có thư. Thư viết rõ "nếu đó là bạn … có thể bỏ qua". Đây cũng là hành vi đúng: dòng phiên đó vẫn dùng được nếu cookie bị đánh cắp.
 
-**Kiểm tra:** `accounts/tests/test_single_session.py` (đẩy phiên cũ, thông báo không lộ IP, dòng phiên cũ chỉ còn thông báo, log, thư kèm IP, lần đăng nhập đầu không gửi gì, phiên người khác không bị đụng, thư admin không có link, phiên admin quá 1 giờ bị xóa im lặng, đăng nhập bằng form thật). Thử tay: đăng nhập cùng một tài khoản ở hai trình duyệt (hoặc một cửa sổ ẩn danh), tải lại trang ở trình duyệt đầu tiên → về trang đăng nhập kèm thông báo; trang Nhật ký có dòng "Đăng xuất" lý do `new_login_elsewhere`.
+**Kiểm tra:** thử tay: đăng nhập cùng một tài khoản ở hai trình duyệt (hoặc một cửa sổ ẩn danh), tải lại trang ở trình duyệt đầu tiên → về trang đăng nhập kèm thông báo; trang Nhật ký có dòng "Đăng xuất" lý do `new_login_elsewhere`.
 

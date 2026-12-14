@@ -128,12 +128,7 @@ Container MySQL không ảnh hưởng, vì mã được tính trong Django.
 
 ## 7. Kiểm tra
 
-**Tự động** (`accounts/tests/test_two_factor.py`, 28 test):
-- Service: mã đúng chỉ dùng một lần; lệch 1 bước được, lệch 3 bước bị từ chối; chuỗi bí mật mã hóa gắn với người dùng; mã dự phòng lưu băm và chỉ dùng một lần.
-- Luồng đăng nhập: đúng mật khẩu chưa phải đăng nhập, session ID đổi; sai 5 lần thì hủy lượt; hết hạn 5 phút; giới hạn mỗi giờ; mã dự phòng; admin chưa cài thì bị từ chối; admin không dùng được mã dự phòng.
-- Bật/tắt: cần xác thực lại; QR không cache, có CSP, bật xong trả 404; mã sai thì không bật; mã dự phòng hiện một lần; có thư báo.
-- Lệnh `tao_admin`: sai mã thì không tạo gì; chỉ có một admin. Lệnh `dat_lai_2fa_admin`: chuỗi bí mật được thay.
-- `db_check_grants` (114 kiểm tra): `app_customer`, `app_staff`, `app_session` đọc `accounts_totpdevice` → 1142.
+**Tự động:** `db_check_grants` (114 kiểm tra): `app_customer`, `app_staff`, `app_session` đọc `accounts_totpdevice` → 1142.
 
 **Thử tay trigger bằng `app_auth`** (mỗi câu trong giao dịch rồi `ROLLBACK`), kết quả mong đợi:
 
