@@ -659,7 +659,7 @@ Vì sao root làm việc này mà không phải migrate: khi MySQL bật binlog,
 ### `backend/core/management/commands/db_backup.py`
 
 **class `Command` | backend/core/management/commands/db_backup.py | Claude Opus 5.5**  
-#569 – Lệnh tạo bản sao lưu (CSDL trừ dữ liệu phiên, ảnh bìa, log bảo mật): chạy bằng tài khoản chỉ đọc bookstore_backup, in kết quả, ghi log backup_created hoặc backup_failed (nghiêm trọng).
+#569 – Lệnh tạo bản sao lưu (CSDL trừ dữ liệu phiên, ảnh bìa, log bảo mật): chạy bằng tài khoản bookstore_backup (không ghi được dữ liệu), in kết quả, ghi log backup_created hoặc backup_failed (nghiêm trọng).
 
 ### `backend/core/management/commands/db_backup_export.py`
 
@@ -668,8 +668,11 @@ Vì sao root làm việc này mà không phải migrate: khi MySQL bật binlog,
 
 ### `backend/core/management/commands/db_backup_verify.py`
 
+**hàm `_has_privilege` | backend/core/management/commands/db_backup_verify.py | Claude Opus 5.5**  
+Kiểm tra chuỗi SHOW GRANTS (đã viết hoa) có chứa một quyền hay không (dạng "QUYỀN ON" hoặc "QUYỀN,"). Dùng chung cho danh sách quyền ghi dữ liệu và danh sách quyền TRIGGER, EVENT.
+
 **class `Command` | backend/core/management/commands/db_backup_verify.py | Claude Opus 5.5**  
-#572 – Lệnh kiểm tra khôi phục: giải mã bản mới nhất (hoặc file chỉ định), khôi phục vào CSDL tạm, tắt Event của bản tạm, so số dòng từng bảng và số thủ tục/trigger/Event với manifest, kiểm tra tài khoản sao lưu chỉ đọc, rồi xóa CSDL tạm.
+#572 – Lệnh kiểm tra khôi phục: giải mã bản mới nhất (hoặc file chỉ định), khôi phục vào CSDL tạm, tắt Event của bản tạm, so số dòng từng bảng và số thủ tục/trigger/Event với manifest, kiểm tra tài khoản sao lưu không có quyền ghi dữ liệu (in lưu ý nếu còn TRIGGER, EVENT – mysqldump cần nhưng hai quyền này cũng cho tạo và xóa trigger, Event), rồi xóa CSDL tạm. Đã viết lại bởi Claude Opus 5.5 khi đổi chữ "chỉ đọc" thành "không có quyền ghi dữ liệu" và thêm lưu ý TRIGGER, EVENT (log đổi khóa `backup_user_readonly` thành `backup_user_no_data_write` + `backup_user_schema_privileges`).
 
 ### `backend/core/management/commands/db_check_grants.py`
 
@@ -693,10 +696,10 @@ Việc nó làm:
 1. Tạo CSDL (utf8mb4) nếu chưa có.
 2. Cài component validate_password, đặt chính sách MEDIUM, tối thiểu 12 ký tự.
 3. Tạo role r_customer, r_staff, r_session, r_auth (quyền cụ thể cấp sau, bằng db_apply).
-4. Tạo/cập nhật app_customer, app_staff, app_session, app_auth, bookstore_migrate theo ĐỊA CHỈ MÀ MYSQL THẤY MÁY NÀY KẾT NỐI TỪ (Docker: 172.28.0.1, cài thường: 127.0.0.1 hoặc localhost), bookstore_definer (khóa đăng nhập) và bookstore_backup (chỉ đọc, chỉ đăng nhập tại chỗ, dùng cho lệnh sao lưu).
+4. Tạo/cập nhật app_customer, app_staff, app_session, app_auth, bookstore_migrate theo ĐỊA CHỈ MÀ MYSQL THẤY MÁY NÀY KẾT NỐI TỪ (Docker: 172.28.0.1, cài thường: 127.0.0.1 hoặc localhost), bookstore_definer (khóa đăng nhập) và bookstore_backup (không ghi được dữ liệu, chỉ đăng nhập tại chỗ, dùng cho lệnh sao lưu).
 
 **hàm `Command.handle` | backend/core/management/commands/db_setup.py | Claude Opus 5.5**  
-#567 – Tạo tài khoản sao lưu bookstore_backup chỉ đăng nhập tại chỗ (localhost, socket trong container), tối đa 2 kết nối; quyền chỉ đọc cấp bằng db_apply.
+#567 – Tạo tài khoản sao lưu bookstore_backup chỉ đăng nhập tại chỗ (localhost, socket trong container), tối đa 2 kết nối; quyền (đọc dữ liệu kèm TRIGGER, EVENT cho mysqldump) cấp bằng db_apply.
 
 2. bookstore_definer trước: chủ sở hữu trigger/view/thủ tục, khóa đăng nhập. Mật khẩu ngẫu nhiên, không lưu ở đâu (không ai cần đăng nhập bằng nó).
 
