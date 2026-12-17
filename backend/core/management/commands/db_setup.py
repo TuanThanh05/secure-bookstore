@@ -91,7 +91,7 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(
             f"Xong: CSDL `{db_name}`, role r_customer/r_staff/r_session/r_auth, tài khoản "
             f"{default['USER']}, {staff['USER']}, {session['USER']}, {auth['USER']}, bookstore_migrate @ {host}, "
-            f"bookstore_definer (khóa), {BACKUP_USER}@localhost (chỉ đọc, dùng để sao lưu)."
+            f"bookstore_definer (khóa), {BACKUP_USER}@localhost (không ghi dữ liệu, dùng để sao lưu)."
         ))
         self.stdout.write("Tiếp theo: python manage.py migrate --settings=bookstore.settings.migrate")
 

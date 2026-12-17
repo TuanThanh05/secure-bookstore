@@ -15,7 +15,7 @@ Chốt 2026-11-16 (tạm gác 2026-11-19, dựng lại trên `main` mới ngày 
 | Tần suất phù hợp | Chốt: **chạy tay khi demo** (không đặt lịch tự chạy). |
 
 Thêm cho môn bảo mật:
-- **Tài khoản MySQL riêng `bookstore_backup`, chỉ đọc:** `SELECT, SHOW VIEW, TRIGGER, EVENT` trên CSDL + `SHOW_ROUTINE`. Không INSERT/UPDATE/DELETE/DROP, không FILE, không LOCK TABLES, không PROCESS. Chỉ `@localhost` → chỉ đăng nhập được ngay trên máy/container MySQL (Docker: kết nối từ máy bạn hiện là `172.28.0.1` nên bị từ chối). Lộ mật khẩu tài khoản này cũng không phá được dữ liệu. Lệnh `db_backup_verify` kiểm tra lại điều này mỗi lần chạy.
+- **Tài khoản MySQL riêng `bookstore_backup`, không ghi được dữ liệu:** `SELECT, SHOW VIEW, TRIGGER, EVENT` trên CSDL + `SHOW_ROUTINE`. Không INSERT/UPDATE/DELETE/DROP, không FILE, không LOCK TABLES, không PROCESS. Chỉ `@localhost` → chỉ đăng nhập được ngay trên máy/container MySQL (Docker: kết nối từ máy bạn hiện là `172.28.0.1` nên bị từ chối), tối đa 2 kết nối. Lộ mật khẩu tài khoản này cũng không sửa hay xóa được dữ liệu trong bảng. **Lưu ý:** `TRIGGER`, `EVENT` là quyền `mysqldump` cần để xuất trigger và Event, nhưng theo tài liệu MySQL hai quyền này cũng cho tạo và xóa trigger, Event; vì vậy không gọi tài khoản này là "chỉ đọc" tuyệt đối, và mật khẩu chỉ nằm trong `database/.env.db` (web không đọc). Lệnh `db_backup_verify` kiểm tra lại mỗi lần chạy: không có quyền ghi dữ liệu nào, và in lưu ý nếu còn `TRIGGER`, `EVENT`.
 - **Bí mật không nằm chỗ web đọc:** `DB_BACKUP_PASSWORD` và `BACKUP_ENCRYPTION_KEY` để trong `database/.env.db` (web không đọc file này), không trong `.env`.
 - **Mật khẩu không lộ trên dòng lệnh:** mật khẩu đưa vào `mysqldump`/`mysql` qua stdin, không nằm trong tham số (lệnh `ps` không thấy).
 - **Chống "tar slip":** khi mở gói, thành phần lạ (`../`, đường dẫn tuyệt đối, tên ảnh không phải UUID, link) bị từ chối; dữ liệu giải mã chỉ được dùng sau khi thẻ GCM khớp.
@@ -41,14 +41,14 @@ Khôi phục **thay toàn bộ nhật ký trong CSDL** bằng bản trong gói: 
    **Phải sinh khóa MỚI**: khóa cũ (ngày 16/11) coi như bỏ vì một bản sao lưu từng lọt lên repo public (#41).
    Bản sao lưu chứa SĐT/địa chỉ đã mã hóa bằng `FIELD_ENCRYPTION_KEY` (`.env`): khôi phục sang máy khác phải mang theo đúng khóa đó, không thì dữ liệu mã hóa không đọc được.
 2. `.env` (máy Arch, MySQL trong Docker): `BACKUP_DUMP_PREFIX=sudo docker compose exec -T db` (lệnh sẽ hỏi mật khẩu sudo). Tùy chọn `BACKUP_OFFSITE_DIR=/đường/dẫn/khác`.
-3. `python manage.py db_setup` (tạo `bookstore_backup`; **bắt buộc chạy lại trước `db_apply`**, vì file quyền cấp cho tài khoản này), `migrate`, `db_apply` (cấp quyền chỉ đọc).
+3. `python manage.py db_setup` (tạo `bookstore_backup`; **bắt buộc chạy lại trước `db_apply`**, vì file quyền cấp cho tài khoản này), `migrate`, `db_apply` (cấp quyền đọc dữ liệu kèm `TRIGGER`, `EVENT` cho `mysqldump`).
 
 ## 3. Các lệnh
 
 | Lệnh | Làm gì |
 | --- | --- |
 | `python manage.py db_backup` | Tạo `backups/bookstore-<UTC>.tar.gz.enc` + `.sha256` (gói gồm `manifest.json`, `bookstore.sql` (không có dữ liệu phiên), `media/covers/*`, `logs/security.log*`), chép off-site, xóa bản > 1 năm, ghi log. |
-| `python manage.py db_backup_verify [file] --settings=bookstore.settings.migrate` | Giải mã bản mới nhất (hoặc file chỉ định), khôi phục vào CSDL tạm `<tên>_restore_check`, tắt Event của bản tạm, so số dòng từng bảng + số thủ tục/trigger/Event với manifest (đếm lúc sao lưu), kiểm tra `bookstore_backup` chỉ đọc, rồi xóa CSDL tạm. Cần mật khẩu root. |
+| `python manage.py db_backup_verify [file] --settings=bookstore.settings.migrate` | Giải mã bản mới nhất (hoặc file chỉ định), khôi phục vào CSDL tạm `<tên>_restore_check`, tắt Event của bản tạm, so số dòng từng bảng + số thủ tục/trigger/Event với manifest (đếm lúc sao lưu), kiểm tra `bookstore_backup` không có quyền ghi dữ liệu (in lưu ý nếu còn `TRIGGER`, `EVENT`), rồi xóa CSDL tạm. Cần mật khẩu root. |
 | `python manage.py db_backup_export <file>` | **Demo:** giải mã một bản ra `backups/plain/<tên>.sql` – file `.sql` trần chạy được như `seed_data.sql`. In cảnh báo, bắt gõ `XUAT-SQL`, quyền 600, ghi log mức cảnh báo. **Xóa file trần ngay sau demo.** |
 | `python manage.py db_restore <file> --settings=bookstore.settings.migrate` | Khôi phục **đè** lên CSDL từ `.tar.gz.enc` hoặc `.sql` trần: bắt gõ lại tên CSDL, **tự sao lưu bản hiện tại trước**, chạy SQL bằng root, chép lại ảnh bìa, chép log trong gói ra `backups/restored-logs/<tên>/`, chạy `db_apply` để cấp lại quyền (xóa/tạo lại thủ tục làm mất quyền EXECUTE), ghi log. Sau đó chạy `db_check_grants`. |
 
@@ -64,7 +64,7 @@ Ghi chú khôi phục:
 ## 5. Kịch bản demo (5 phút)
 
 1. `db_backup` → chỉ cho thầy file `.tar.gz.enc` mở bằng trình soạn thảo chỉ là byte rác (đã mã hóa); `ls -l` thấy quyền `-rw-------`.
-2. `db_backup_verify` → bảng đối chiếu "Lúc sao lưu / Khôi phục" khớp từng bảng, "bookstore_backup: chỉ đọc".
+2. `db_backup_verify` → bảng đối chiếu "Lúc sao lưu / Khôi phục" khớp từng bảng, "Tài khoản bookstore_backup: không có quyền ghi dữ liệu" kèm dòng lưu ý về `TRIGGER`, `EVENT`.
 3. `db_backup_export <file>` → mở `backups/plain/*.sql`: là SQL thuần (CREATE TABLE, INSERT, CREATE PROCEDURE...), chạy được.
 4. Thêm một thể loại trên dashboard → `db_restore <file>` → thể loại vừa thêm biến mất (về đúng lúc sao lưu), web vẫn chạy, `db_check_grants` đúng hết.
 5. Sửa 1 byte trong file `.enc` rồi `db_backup_export` → "Giải mã thất bại: sai khóa hoặc file đã bị sửa".

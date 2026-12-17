@@ -10,6 +10,12 @@ from core.dbadmin import SAFE_DB_NAME, admin_secret, connect_admin, db_settings
 
 WRITE_PRIVILEGES = ("ALL PRIVILEGES", "INSERT", "UPDATE", "DELETE", "DROP", "ALTER", "CREATE", "FILE",
                     "SUPER", "GRANT OPTION", "LOCK TABLES", "PROCESS")
+SCHEMA_PRIVILEGES = ("TRIGGER", "EVENT")
+
+
+def _has_privilege(grants, word):
+    """True nếu chuỗi SHOW GRANTS (đã viết hoa) có quyền word."""
+    return f"{word} ON" in grants or f"{word}," in grants
 
 
 class Command(BaseCommand):
@@ -35,7 +41,8 @@ class Command(BaseCommand):
                 opened = open_backup(config, source, Path(tmp))
                 conn = connect_admin(options["root_user"], root_password)
                 try:
-                    actual, readonly, statements = self._restore_and_count(conn, check_db, opened.sql_path)
+                    actual, no_data_write, schema_privs, statements = self._restore_and_count(
+                        conn, check_db, opened.sql_path)
                 finally:
                     with conn.cursor() as cur:
                         cur.execute(f"DROP DATABASE IF EXISTS `{check_db}`")
@@ -46,11 +53,12 @@ class Command(BaseCommand):
 
         expected = opened.manifest.get("counts", {})
         diffs = compare_counts(expected, actual)
-        self._report(source, opened.manifest, expected, actual, diffs, readonly, statements)
-        ok = not diffs and readonly
+        self._report(source, opened.manifest, expected, actual, diffs, no_data_write, schema_privs, statements)
+        ok = not diffs and no_data_write
         log_backup_event("restore_verified", severity="info" if ok else "critical", ok=ok, file=source.name,
                          tables=sum(1 for k in actual if not k.startswith("#")),
-                         mismatches=[k for k, *_ in diffs][:10], backup_user_readonly=readonly)
+                         mismatches=[k for k, *_ in diffs][:10], backup_user_no_data_write=no_data_write,
+                         backup_user_schema_privileges=schema_privs)
         if not ok:
             raise CommandError("Kiểm tra khôi phục KHÔNG đạt (xem bảng trên).")
 
@@ -66,17 +74,25 @@ class Command(BaseCommand):
                 cur.execute(f"ALTER EVENT `{check_db}`.`{event}` DISABLE")
             cur.execute("SHOW GRANTS FOR %s@'localhost'", (BACKUP_USER,))
             grants = " ".join(row[0].upper() for row in cur.fetchall())
-        readonly = not any(f"{word} ON" in grants or f"{word}," in grants for word in WRITE_PRIVILEGES)
-        return table_counts(conn, check_db), readonly, statements
+        no_data_write = not any(_has_privilege(grants, word) for word in WRITE_PRIVILEGES)
+        schema_privs = [word for word in SCHEMA_PRIVILEGES if _has_privilege(grants, word)]
+        return table_counts(conn, check_db), no_data_write, schema_privs, statements
 
-    def _report(self, source, manifest, expected, actual, diffs, readonly, statements):
+    def _report(self, source, manifest, expected, actual, diffs, no_data_write, schema_privs, statements):
         self.stdout.write(f"Bản sao lưu: {source.name} (tạo lúc {manifest.get('created_at')})")
         self.stdout.write(f"Đã chạy {statements} câu lệnh SQL vào CSDL tạm.")
         self.stdout.write(f"{'Bảng / đối tượng':<34}{'Lúc sao lưu':>12}{'Khôi phục':>12}")
         for key in sorted(set(expected) | set(actual)):
             mark = "" if expected.get(key) == actual.get(key) else "  <-- LỆCH"
             self.stdout.write(f"{key:<34}{str(expected.get(key, '-')):>12}{str(actual.get(key, '-')):>12}{mark}")
-        state = self.style.SUCCESS("chỉ đọc") if readonly else self.style.ERROR("CÓ QUYỀN GHI")
+        if no_data_write:
+            state = self.style.SUCCESS("không có quyền ghi dữ liệu")
+        else:
+            state = self.style.ERROR("CÓ QUYỀN GHI DỮ LIỆU")
         self.stdout.write(f"Tài khoản {BACKUP_USER}: {state}")
-        if not diffs and readonly:
+        if schema_privs:
+            self.stdout.write(self.style.WARNING(
+                f"  Lưu ý: còn quyền {', '.join(schema_privs)} (mysqldump cần để xuất trigger, Event; "
+                "quyền này cũng cho tạo và xóa trigger, Event)."))
+        if not diffs and no_data_write:
             self.stdout.write(self.style.SUCCESS("Kiểm tra khôi phục ĐẠT: dữ liệu khôi phục khớp lúc sao lưu."))
