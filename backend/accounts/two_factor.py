@@ -1,4 +1,4 @@
-"""Xác thực 2 bước bằng ứng dụng (TOTP, RFC 6238). Xem docs/xac-thuc-2-buoc.md."""
+"""Xác thực 2 bước bằng ứng dụng (TOTP, RFC 6238)."""
 import hmac
 import io
 import secrets

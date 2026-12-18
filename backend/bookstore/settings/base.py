@@ -162,7 +162,7 @@ TURNSTILE_ACTION = "signup"               # khớp data-action của widget, Sit
 TURNSTILE_TIMEOUT = 5                     # giây chờ Siteverify; quá hạn thì từ chối, không gửi thư
 PASSWORD_CHANGE_MAX_FAILURES = 5
 
-# Xác thực 2 bước bằng ứng dụng (TOTP, RFC 6238) – docs/xac-thuc-2-buoc.md
+# Xác thực 2 bước bằng ứng dụng (TOTP, RFC 6238)
 TWO_FACTOR_ISSUER = "Secure Bookstore"      # tên hiện trong Google Authenticator
 TWO_FACTOR_VALID_WINDOW = 1                 # chấp nhận lệch ±1 bước (±30 giây) cho đồng hồ điện thoại
 TWO_FACTOR_PENDING_MAX_AGE = 5 * 60         # sau khi đúng mật khẩu, có 5 phút để nhập mã

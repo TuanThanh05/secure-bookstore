@@ -305,7 +305,7 @@ TWO_FACTOR_WRONG = "Mã xác thực không đúng hoặc đã được dùng."
 LOGIN_IP_BLOCKED = ("Có quá nhiều lần đăng nhập sai từ mạng của bạn. "
                     "Vui lòng thử lại sau ít phút, hoặc dùng \u201cQuên mật khẩu\u201d nếu bạn không nhớ mật khẩu.")
 STAFF_WITHOUT_TWO_FACTOR = ("Tài khoản quản trị chưa cài xác thực 2 bước nên không đăng nhập được trên web. "
-                            "Cài bằng lệnh trên máy chủ (xem docs/xac-thuc-2-buoc.md).")
+                            "Cài bằng lệnh tao_admin hoặc dat_lai_2fa_admin trên máy chủ (xem README.md).")
 
 
 class SecureLoginView(LoginView):

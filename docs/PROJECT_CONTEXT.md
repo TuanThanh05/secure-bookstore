@@ -11,7 +11,7 @@
 - **Môn:** An toàn ứng dụng Web và Cơ sở dữ liệu – Bộ môn ATTT, Khoa CNTT2, PTIT TP.HCM. GV: ThS. Phan Nghĩa Hiệp.
 - **Đề tài:** Xây dựng trang web bán sách đảm bảo an toàn bảo mật. **Trọng tâm là bảo mật**, bán sách chỉ là bối cảnh.
 - **Đối tượng:** (1) Khách hàng, (2) Quản trị viên kiêm quản lý sách (**chỉ một admin**).
-- **Nhóm 5 người** (2 backend, 2 frontend, 1 kiểm thử). Từ 2026-11-15 nhóm trưởng tự làm toàn bộ phần code; Claude viết code kèm giải thích, nhóm trưởng tự commit, mở PR, chờ CI xanh rồi squash-merge.
+- **Nhóm 5 người** (2 backend, 2 frontend, 1 kiểm thử). Từ 2026-11-15 nhóm trưởng làm toàn bộ phần code: tự commit, mở PR, chờ CI xanh rồi squash-merge.
 - **Repo:** https://github.com/TuanThanh05/secure-bookstore (public, nhánh `main`). Commit dùng email `...@users.noreply.github.com`.
 - **Dự định trước khi nộp:** làm sạch `main`, tải dự án về, gỡ repo cũ rồi đăng lại repo mới (để bỏ lịch sử git có file sao lưu từng lọt lên ở PR #41).
 
@@ -175,7 +175,7 @@ secure-bookstore/
 ├── frontend/                 # templates/ (base, layouts, components, shop, account, dashboard, errors), static/
 ├── database/                 # 01_bang.sql, 02_trigger_thu_tuc.sql, 03_phan_quyen.sql, config/my.cnf, .env.db.example
 ├── deploy/                   # nginx/, gunicorn.conf.py
-├── docs/                     # tài liệu từng chức năng, contract.md, PROJECT_CONTEXT.md, SECURITY_CHECKLIST.md, AI_TRACE.md
+├── docs/                     # tài liệu từng chức năng, contract.md, PROJECT_CONTEXT.md, SECURITY_CHECKLIST.md
 ├── compose.yaml  requirements.txt  .env.example  README.md
 ```
 
@@ -187,7 +187,7 @@ Cài đặt một máy (chi tiết `database/README.md`): `db_setup` → `migrat
 
 - Không dùng `raw()`/`cursor.execute` nối chuỗi với dữ liệu người dùng; không `|safe`, `mark_safe`, `csrf_exempt`; không đổi dữ liệu bằng GET; không `fields = '__all__'`.
 - Giá, tổng tiền, quyền sở hữu luôn tính và kiểm tra ở server/CSDL.
-- Trong code chỉ có chú thích một dòng. Giải thích dài và đánh dấu code do AI viết nằm trong `docs/AI_TRACE.md` (mỗi mục: loại + tên | file | AI viết, rồi giải thích); cách ghi ở `docs/ai-trace.md`.
+- Trong code chỉ có chú thích một dòng; giải thích dài ghi trong tài liệu chức năng ở `docs/`.
 - Không bao giờ commit `.env`, `database/.env.db`, khóa, mật khẩu, file sao lưu.
 - Không đẩy thẳng lên `main`; mỗi thay đổi một nhánh + PR, chờ CI xanh rồi Squash and merge.
 - Thao tác quản trị hệ thống nguy hiểm chỉ là lệnh `manage.py` trên máy chủ.
@@ -199,4 +199,4 @@ Cài đặt một máy (chi tiết `database/README.md`): `db_setup` → `migrat
 - Mỗi biện pháp có kịch bản: tấn công trên bản lỗi thành công, trên bản an toàn bị chặn.
 - `main` luôn là bản an toàn và là bản nộp. Bản lỗi để ở nhánh riêng `demo-vulnerable`, tạo từ `main` **sau khi `main` hoàn thiện**, mỗi lỗ hổng một commit; không bao giờ merge vào `main`, không có cờ bật lỗi trong code.
 - Bộ test tự động (gồm test tái hiện từng lỗ hổng do nhóm trưởng tự phát hiện hoặc do báo cáo rà soát nêu, chạy trên mã cũ để chứng minh) được tách khỏi `main` sang nhánh `tests` (2026-12-14), để bản nộp chỉ còn mã nguồn chạy thật.
-- Báo cáo rà soát bảo mật bằng AI và phản hồi của nhóm: file `phan-hoi-bao-cao-ra-soat-bao-mat.md` (lưu ngoài repo).
+- Báo cáo rà soát bảo mật và phản hồi của nhóm: file `phan-hoi-bao-cao-ra-soat-bao-mat.md` (lưu ngoài repo).

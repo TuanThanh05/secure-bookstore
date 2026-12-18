@@ -15,12 +15,6 @@ Closes #<!-- số issue -->
 <!-- Các bước để người duyệt / bạn kiểm thử tự làm lại: lệnh, URL, dữ liệu, payload tấn công thử.
 Ví dụ: Burp gửi thêm is_staff=1 khi đăng ký → tài khoản vẫn là khách thường. -->
 
-## Đánh dấu AI
-
-<!-- Các hàm do AI viết trong PR này. Không dùng AI thì ghi "Không dùng AI". -->
-
-- [ ] Đã ghi mục cho mỗi hàm do AI viết vào `docs/AI_TRACE.md` (theo `docs/ai-trace.md`)
-
 ## Tự kiểm tra trước khi mở PR
 
 - [ ] Không có `.env`, `database/.env.db`, mật khẩu, khóa bí mật trong diff

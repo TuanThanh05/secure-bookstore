@@ -99,7 +99,7 @@ def check_turnstile(app_configs=None, **kwargs):
     if not captcha_enabled():
         return [checks.Warning(
             "Cloudflare Turnstile đang tắt: trang đăng ký không có CAPTCHA.",
-            hint="Điền TURNSTILE_SITE_KEY và TURNSTILE_SECRET_KEY trong .env (xem docs/captcha-turnstile.md).",
+            hint="Điền TURNSTILE_SITE_KEY và TURNSTILE_SECRET_KEY trong .env (xem README.md).",
             id="core.W001",
         )]
     if DUMMY_SECRET_RE.match(settings.TURNSTILE_SECRET_KEY):
