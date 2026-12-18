@@ -67,7 +67,7 @@ Site bật **Content Security Policy**: trình duyệt sẽ **chặn** mọi th�
 6. **Mọi `<form method="post">` phải có `{% csrf_token %}`.** AJAX dùng `Bookstore.postForm(url, data)` trong `base.js` (tự gửi CSRF token).
 7. **Không dùng link `<a>` cho thao tác thay đổi dữ liệu** (xóa khỏi giỏ, đăng xuất...). Dùng `<form method="post">`.
 8. **Mỗi file dùng `{% static %}` phải có `{% load static %}`** ở đầu (kế thừa không mang theo lệnh `load`).
-9. **Chỉ viết comment một dòng `{# ... #}`.** Không viết comment nhiều dòng (`{# #}` nhiều dòng bị in ra HTML); giải thích dài ghi vào `docs/AI_TRACE.md`.
+9. **Chỉ viết comment một dòng `{# ... #}`.** Không viết comment nhiều dòng (`{# #}` nhiều dòng bị in ra HTML).
 10. **Ẩn nút trên giao diện không phải là phân quyền.** Kiểm tra quyền luôn làm ở view phía backend.
 
 ## Giao diện: màu, chữ, component
@@ -111,4 +111,4 @@ Icon có sẵn: `search`, `shopping-bag`, `star`, `star-half`, `star-empty`, `ar
 
 ## Dữ liệu từ backend
 
-Tên biến mỗi trang nhận được ghi trong `docs/contract.md`. Khi backend chưa xong, dựng giao diện với dữ liệu giả theo đúng tên biến trong file đó.
+Tên biến mỗi trang nhận được là các khóa trong `context` mà view tương ứng (`backend/<app>/views.py`) truyền vào `render(...)`.

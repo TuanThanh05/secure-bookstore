@@ -128,4 +128,4 @@ Mỗi IP chỉ gửi bước 1 được 5 lần trong 10 phút: thử nhiều qu
 
 - CI không gọi Cloudflare thật và không dùng key thật nào (bước `check --deploy` dùng chuỗi giả chỉ để settings prod chạy được).
 
-**Chưa kiểm chứng được trong môi trường của Claude:** widget thật trên trình duyệt và lời gọi Siteverify thật (môi trường không ra được Internet tới Cloudflare). Đã thử thật phần còn lại trên MySQL: trang đăng ký trả đúng CSP, có thẻ widget; gửi form không có token → 400 + log; có token nhưng không tới được Cloudflare → 503, không gửi thư. Nhóm trưởng tự kiểm chứng phần widget bằng mục 5.
+**Chưa kiểm chứng được trên máy chạy thử không có Internet:** widget thật trên trình duyệt và lời gọi Siteverify thật. Đã thử thật phần còn lại trên MySQL: trang đăng ký trả đúng CSP, có thẻ widget; gửi form không có token → 400 + log; có token nhưng không tới được Cloudflare → 503, không gửi thư. Nhóm trưởng tự kiểm chứng phần widget bằng mục 5.
